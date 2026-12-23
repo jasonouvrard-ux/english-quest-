@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="English Quest">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<title>English Quest</title>
+<style>
+:root{color-scheme:light;--bg:#F5F6FB;--card:#fff;--tx:#14162B;--ac:#5B3DE0;--ok:#0E8F65;--ko:#C92A4B}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0E1020;--card:#1A1D33;--tx:#F2F3FA;--ac:#7C5CFF;--ok:#2EE6A6;--ko:#FF5C7A}}
+:root[data-theme=light]{color-scheme:light;--bg:#F5F6FB;--card:#fff;--tx:#14162B;--ac:#5B3DE0;--ok:#0E8F65;--ko:#C92A4B}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0E1020;--card:#1A1D33;--tx:#F2F3FA;--ac:#7C5CFF;--ok:#2EE6A6;--ko:#FF5C7A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.5 -apple-system,system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom));max-width:520px;margin:auto}
+h1{font-size:26px;margin:0 0 12px}
+.card{background:var(--card);border-radius:14px;padding:16px;margin:12px 0}
+.hex{width:130px;height:146px;margin:8px auto;background:linear-gradient(160deg,#9aa0ad,#4b4f5c);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:grid;place-content:center;text-align:center;color:#fff;font-weight:800;font-size:30px;font-stretch:condensed}
+button,input,select{font:inherit;color:var(--tx);width:100%;min-height:50px;border-radius:12px;border:2px solid #8885;background:var(--card);padding:8px 14px;margin:5px 0}
+button.main{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--ko);font-weight:700}
+progress{width:100%;accent-color:var(--ac)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);display:flex;gap:4px;padding:4px 8px env(safe-area-inset-bottom)}
+audio{width:100%}
+</style></head><body>
+<main id="app"></main>
+<nav><button onclick="home()">Accueil</button><button onclick="mic()">Micro</button><button onclick="profile()">Profil</button></nav>
+<script>
+const KEY='eq-v1',app=document.getElementById('app');
+let S={name:'',accent:'en-GB',theme:'',xp:0,done:0,best:0,errors:[]};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+let saveOk=true;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){saveOk=false}}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+function theme(){if(S.theme)document.documentElement.dataset.theme=S.theme;else delete document.documentElement.dataset.theme}
+function say(t,rate=.85){if(!window.speechSynthesis){alert('Audio indisponible sur cet appareil');return}
+speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=S.accent;u.rate=rate;
+const v=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-')===S.accent);if(v)u.voice=v;speechSynthesis.speak(u)}
+function view(h){app.innerHTML=h;scrollTo(0,0)}
+function btn(label,fn,cls){const b=document.createElement('button');b.textContent=label;b.className=cls||'';b.onclick=fn;app.appendChild(b);return b}
+function home(){view(`<h1>Salut ${esc(S.name||'joueur')}</h1>
+<div class="card"><div class="hex">FER<br>III</div><p style="text-align:center">0 ELO · ${S.xp} XP<br><small>Le classement ELO arrive en V0.2.</small></p></div>
+<div class="card"><b>Leçon 1 : les salutations</b><br>${S.done?'Terminée '+S.done+' fois, meilleur score '+S.best+' %':'Pas encore commencée'}${saveOk?'':'<br><span class="ko">Sauvegarde impossible sur ce navigateur.</span>'}</div>`);
+btn(S.done?'Refaire la leçon':'Commencer la leçon',lesson,'main')}
+
+const W=[['Hello','Bonjour / Salut'],['Good morning','Bonjour (le matin)'],['Good evening','Bonsoir'],['Goodbye','Au revoir'],['See you tomorrow','À demain'],['How are you?','Comment vas-tu ?'],['Fine, thank you','Bien, merci'],['Nice to meet you','Enchanté']];
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+function lesson(){
+let steps=W.map(w=>({t:'see',w}));
+shuffle(W).slice(0,5).forEach(w=>steps.push({t:'qcm',w}));
+shuffle(W).slice(0,2).forEach(w=>steps.push({t:'ear',w}));
+[['Bonsoir','Good evening'],['Au revoir','Goodbye'],['Enchanté','Nice to meet you']].forEach(w=>steps.push({t:'write',w:[w[1],w[0]]}));
+let i=0,good=0,total=steps.filter(s=>s.t!=='see').length;
+function next(){i++;show()}
+function answer(ok,w){if(ok){good++;S.xp+=10}else S.errors.push({en:w[0],fr:w[1],date:new Date().toISOString()});save();
+app.querySelectorAll('button,input').forEach(e=>e.disabled=true);
+const p=document.createElement('p');p.className=ok?'ok':'ko';p.textContent=ok?'Correct':`La bonne réponse : « ${w[0]} » = ${w[1]}`;app.appendChild(p);say(w[0]);btn('Continuer',next,'main')}
+function show(){
+if(i>=steps.length){const pc=Math.round(good/total*100);S.done++;S.best=Math.max(S.best,pc);S.xp+=50;save();
+view(`<h1>Leçon terminée</h1><div class="card">${good} bonnes réponses sur ${total} (${pc} %)<br>+${good*10+50} XP</div>`);btn('Retour à l’accueil',home,'main');return}
+const {t,w}=steps[i];view(`<progress max="${steps.length}" value="${i}"></progress>`);
+const card=h=>app.insertAdjacentHTML('beforeend',`<div class="card">${h}</div>`);
+if(t==='see'){card(`<h1>${w[0]}</h1>${w[1]}`);btn('Écouter',()=>say(w[0]));btn('Écouter lentement',()=>say(w[0],.55));btn('Continuer',next,'main')}
+if(t==='qcm'||t==='ear'){card(t==='ear'?'Qu’as-tu entendu ?':`Que veut dire <b>${w[0]}</b> ?`);
+if(t==='ear'){btn('Écouter',()=>say(w[0]))}
+shuffle([w,...shuffle(W.filter(x=>x!==w)).slice(0,2)]).forEach(o=>btn(o[1],()=>answer(o===w,w)))}
+if(t==='write'){card(`Écris en anglais : <b>${w[1]}</b>`);
+const f=document.createElement('input');f.autocapitalize='off';f.autocomplete='off';f.spellcheck=false;f.setAttribute('autocorrect','off');app.appendChild(f);
+const n=s=>s.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
+btn('Valider',()=>{if(n(f.value))answer(n(f.value)===n(w[0]),w)},'main')}
+}
+show()}
+
+function mic(){view(`<h1>Test du micro</h1><div class="card">Dis : <b>Hello, nice to meet you</b></div>`);
+btn('Écouter le modèle',()=>say('Hello, nice to meet you'));
+const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+const out=document.createElement('div');out.className='card';
+btn('Test 1 : reconnaissance vocale',()=>{
+if(!R){out.textContent='Échec : reconnaissance absente ici.';return}
+const r=new R();r.lang=S.accent;let got=false;out.textContent='Parle maintenant…';
+const timer=setTimeout(()=>{r.stop();setTimeout(()=>{if(!got)out.textContent='Échec : aucun texte reçu.'},1500)},6000);
+r.onresult=e=>{got=true;out.textContent='Réussi. Texte compris : « '+e.results[0][0].transcript+' ». Ce n’est pas une note de prononciation.'};
+r.onerror=e=>{got=true;clearTimeout(timer);out.textContent='Échec : '+e.error};
+try{r.start()}catch(e){out.textContent='Échec : '+e.message}},'main');
+let rec,player;
+const b=btn('Test 2 : m’enregistrer',async()=>{
+if(rec&&rec.state==='recording'){rec.stop();return}
+try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const parts=[];rec=new MediaRecorder(stream);
+rec.ondataavailable=e=>parts.push(e.data);
+rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());player.src=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));b.textContent='Test 2 : m’enregistrer';out.textContent='Réécoute-toi et compare avec le modèle.'};
+rec.start();b.textContent='Arrêter l’enregistrement'}catch(e){out.textContent='Échec du micro : '+e.message}});
+player=document.createElement('audio');player.controls=true;app.append(player,out);out.textContent='Aucun test lancé.'}
+
+function profile(){view(`<h1>Profil</h1>
+<label>Prénom<input id="n" value="${esc(S.name)}"></label>
+<label>Accent<select id="a"><option value="en-GB">Britannique</option><option value="en-US">Américain</option></select></label>
+<label>Thème<select id="t"><option value="">Automatique</option><option value="dark">Sombre</option><option value="light">Clair</option></select></label>
+<div class="card">${S.errors.length} erreur(s) enregistrée(s) pour le futur carnet.</div>`);
+const $=id=>document.getElementById(id);$('a').value=S.accent;$('t').value=S.theme;
+btn('Enregistrer le profil',()=>{S.name=$('n').value.trim();S.accent=$('a').value;S.theme=$('t').value;save();theme();home()},'main');
+btn('Exporter ma sauvegarde',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='english-quest-sauvegarde.json';a.click()})}
+theme();home();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
