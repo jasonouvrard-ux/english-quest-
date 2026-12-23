@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="English Quest">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<title>English Quest</title>
+<style>
+:root{color-scheme:light;--bg:#F5F6FB;--card:#fff;--tx:#14162B;--ac:#5B3DE0;--ok:#0E8F65;--ko:#C92A4B}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0E1020;--card:#1A1D33;--tx:#F2F3FA;--ac:#7C5CFF;--ok:#2EE6A6;--ko:#FF5C7A}}
+:root[data-theme=light]{color-scheme:light;--bg:#F5F6FB;--card:#fff;--tx:#14162B;--ac:#5B3DE0;--ok:#0E8F65;--ko:#C92A4B}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0E1020;--card:#1A1D33;--tx:#F2F3FA;--ac:#7C5CFF;--ok:#2EE6A6;--ko:#FF5C7A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.5 -apple-system,system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom));max-width:520px;margin:auto}
+h1{font-size:26px;margin:0 0 12px}
+.card{background:var(--card);border-radius:14px;padding:16px;margin:12px 0}
+.hex{width:130px;height:146px;margin:8px auto;background:linear-gradient(160deg,#9aa0ad,#4b4f5c);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:grid;place-content:center;text-align:center;color:#fff;font-weight:800;font-size:30px;font-stretch:condensed}
+button,input,select{font:inherit;color:var(--tx);width:100%;min-height:50px;border-radius:12px;border:2px solid #8885;background:var(--card);padding:8px 14px;margin:5px 0}
+button.main{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--ko);font-weight:700}
+progress{width:100%;accent-color:var(--ac)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);display:flex;gap:4px;padding:4px 8px env(safe-area-inset-bottom)}
+audio{width:100%}
+.pop{position:fixed;left:0;right:0;top:35%;text-align:center;font-size:44px;font-weight:900;color:var(--ok);text-shadow:0 2px 12px var(--bg);pointer-events:none;z-index:9;animation:pop 1.1s ease-out forwards}
+@keyframes pop{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.25);opacity:1}100%{transform:translateY(-90px);opacity:0}}
+.bit{position:fixed;top:-12px;width:10px;height:14px;pointer-events:none;z-index:8;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+@media(prefers-reduced-motion:reduce){.bit{display:none}.pop,.shake{animation-duration:.01s}.pop{animation:none}}
+</style></head><body>
+<main id="app"></main>
+<nav><button onclick="home()">Accueil</button><button onclick="review()">Réviser</button><button onclick="ranked()">Classé</button><button onclick="talks()">Parler</button><button onclick="profile()">Profil</button></nav>
+<script>
+const KEY='eq-v1',app=document.getElementById('app');
+const PK='eq-profiles';
+const DEF=name=>({name,accent:'en-GB',theme:'',xp:0,done:0,best:0,errors:[],les:{},rev:{},elo:0});
+let DB=null;
+try{DB=JSON.parse(localStorage.getItem(PK))}catch(e){}
+if(!DB){let old={};try{old=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}DB={cur:'p1',list:{p1:Object.assign(DEF(''),old)}}}
+let S=DB.list[DB.cur];
+let saveOk=true;
+function save(){try{localStorage.setItem(PK,JSON.stringify(DB))}catch(e){saveOk=false}}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+function theme(){if(S.theme)document.documentElement.dataset.theme=S.theme;else delete document.documentElement.dataset.theme}
+function say(t,rate=.85){if(!window.speechSynthesis){alert('Audio indisponible sur cet appareil');return}
+speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=S.accent;u.rate=rate;
+const v=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-')===S.accent);if(v)u.voice=v;speechSynthesis.speak(u)}
+let ac;
+function tone(notes){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)})}catch(e){}}
+function pop(text){const p=document.createElement('div');p.className='pop';p.textContent=text;document.body.appendChild(p);setTimeout(()=>p.remove(),1100);tone([660,880])}
+function party(){const c=['#7C5CFF','#2EE6A6','#FF5C7A','#FFC83D'];for(let i=0;i<60;i++){const b=document.createElement('div');b.className='bit';b.style.cssText=`left:${Math.random()*100}vw;background:${c[i%4]};animation-delay:${Math.random()*.6}s`;document.body.appendChild(b);setTimeout(()=>b.remove(),2600)}tone([523,659,784,1047])}
+function view(h){app.innerHTML=h;scrollTo(0,0)}
+function btn(label,fn,cls){const b=document.createElement('button');b.textContent=label;b.className=cls||'';b.onclick=fn;app.appendChild(b);return b}
+const L=[
+['Salutations','Hello=Bonjour / Salut|Good morning=Bonjour (le matin)|Good evening=Bonsoir|Goodbye=Au revoir|See you tomorrow=À demain|How are you?=Comment vas-tu ?|Fine, thank you=Bien, merci|Nice to meet you=Enchanté'],
+['Se présenter','My name is Tom=Je m’appelle Tom|I am French=Je suis français|I live in France=J’habite en France|I am thirty=J’ai trente ans|Where are you from?=D’où viens-tu ?|What is your name?=Comment t’appelles-tu ?|I speak French=Je parle français|I work here=Je travaille ici'],
+['Chiffres','one=un|three=trois|five=cinq|eight=huit|twelve=douze|fifteen=quinze|twenty=vingt|one hundred=cent'],
+['Couleurs','red=rouge|blue=bleu|green=vert|yellow=jaune|black=noir|white=blanc|grey=gris|brown=marron'],
+['Jours et heures','Monday=lundi|Friday=vendredi|Sunday=dimanche|today=aujourd’hui|tomorrow=demain|yesterday=hier|What time is it?=Quelle heure est-il ?|It is six o’clock=Il est six heures'],
+['Famille','mother=mère|father=père|brother=frère|sister=sœur|wife=épouse|husband=mari|son=fils|daughter=fille (d’un parent)'],
+['Verbes essentiels','to be=être|to have=avoir|to go=aller|to do=faire|to want=vouloir|to eat=manger|to see=voir|to take=prendre'],
+['À l’entrepôt','a box=un carton|a pallet=une palette|an order=une commande|a truck=un camion|a shelf=une étagère|heavy=lourd|Can you help me?=Peux-tu m’aider ?|I am finished=J’ai terminé']
+].map(([t,s])=>({t,w:s.split('|').map(x=>x.split('='))}));
+L.push(...[
+['Nourriture','bread=pain|water=eau|coffee=café|chicken=poulet|I am hungry=J’ai faim|I am thirsty=J’ai soif|The bill, please=L’addition, s’il vous plaît|It is very good=C’est très bon'],
+['En ville','a station=une gare|a shop=un magasin|a street=une rue|turn left=tourne à gauche|turn right=tourne à droite|go straight on=va tout droit|Where is the station?=Où est la gare ?|It is near here=C’est près d’ici'],
+['Météo et vêtements','It is raining=Il pleut|It is cold=Il fait froid|It is hot=Il fait chaud|a jacket=une veste|shoes=des chaussures|trousers=un pantalon|sunny=ensoleillé|windy=venteux'],
+['Ma routine','I get up early=Je me lève tôt|I go to work=Je vais au travail|I have lunch=Je déjeune|I finish late=Je finis tard|I go home=Je rentre chez moi|I watch a film=Je regarde un film|always=toujours|never=jamais'],
+['Poser des questions','Who is it?=Qui est-ce ?|Why not?=Pourquoi pas ?|How much is it?=Combien ça coûte ?|How many are there?=Combien y en a-t-il ?|Do you like it?=Tu aimes ça ?|Does he work here?=Travaille-t-il ici ?|Can I help you?=Puis-je vous aider ?|Which one?=Lequel ?'],
+['Le passé','I was tired=J’étais fatigué|I worked yesterday=J’ai travaillé hier|I went home=Je suis rentré chez moi|I saw him=Je l’ai vu|I had a problem=J’ai eu un problème|Did you finish?=As-tu fini ?|I did not know=Je ne savais pas|last week=la semaine dernière'],
+['Au travail','a meeting=une réunion|a colleague=un collègue|a break=une pause|a delivery=une livraison|a schedule=un planning|I am late=Je suis en retard|I need help=J’ai besoin d’aide|See you after the break=À après la pause'],
+['En voyage','a ticket=un billet|a flight=un vol|a room=une chambre|luggage=les bagages|I have a booking=J’ai une réservation|What time is breakfast?=À quelle heure est le petit-déjeuner ?|I am lost=Je suis perdu|Can you repeat, please?=Pouvez-vous répéter ?']
+].map(([t,s])=>({t,w:s.split('|').map(x=>x.split('='))})));
+const RANKS=['Fer','Bronze','Argent'];
+const cap=()=>300*((S.rank||0)+1)-1;
+function exam(){const k=S.rank||0,words=L.slice(k*8,k*8+8).flatMap(l=>l.w),mast=words.filter(w=>S.rev[w[0]]&&S.rev[w[0]].m).length,need=Math.ceil(words.length*.7);
+result(`Examen ${RANKS[k]} → ${RANKS[k+1]}`,`Conditions pour le passer :<br>${S.elo>=cap()?'✅':'⬜'} ${cap()} ELO (tu as ${S.elo})<br>${mast>=need?'✅':'⬜'} ${need} mots maîtrisés (tu en as ${mast})<br><br>Réussite : 75 % au total et 60 % à l’écrit, à l’écoute et à l’oral. Le micro est obligatoire. Aucune perte d’ELO en cas d’échec.`);
+if(S.elo>=cap()&&mast>=need)btn('Commencer l’examen',()=>{const q=shuffle(words),phr=q.filter(w=>w[0].includes(' '));
+const steps=[...q.slice(0,4).map(w=>({t:'write',w})),...q.slice(4,8).map(w=>({t:'ear',w})),...phr.slice(0,4).map(w=>({t:'say',w}))];
+run(steps,words,true,()=>{const rate=t=>steps.filter(s=>s.t===t&&s.ok).length/4,r=['write','ear','say'].map(rate),tot=(r[0]+r[1]+r[2])/3,ok=tot>=.75&&r.every(x=>x>=.6);
+if(ok){S.rank=k+1;S.elo=300*S.rank;save()}
+result(ok?`Promotion : ${RANKS[k+1]} !`:'Examen non validé',`Écrit ${r[0]*100} %<br>Écoute ${r[1]*100} %<br>Oral ${r[2]*100} %<br>Total ${Math.round(tot*100)} %`);if(ok)party();btn('Accueil',home,'main')})},'main');
+btn('Accueil',home)}
+
+const ALL=L.flatMap(l=>l.w);
+S.les=S.les||{};S.rev=S.rev||{};S.elo=S.elo||0;
+if(S.done&&S.les[0]==null)S.les[0]=S.best;
+S.errors.forEach(e=>{if(!S.rev[e.en])S.rev[e.en]={step:0,due:0}});
+const dayStr=(d=new Date())=>d.toLocaleDateString('sv');
+const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return dayStr(d)};
+function today(){if(!S.day||S.day.d!==dayStr()){S.day={d:dayStr(),good:0,les:0,play:0}}return S.day}
+function active(){if(S.last!==dayStr()){S.streak=S.last===plus(-1)?(S.streak||0)+1:1;S.last=dayStr()}}
+const due=()=>ALL.filter(w=>S.rev[w[0]]&&!S.rev[w[0]].m&&(!S.rev[w[0]].due||S.rev[w[0]].due<=dayStr()));
+function track(w,ok){let r=S.rev[w[0]];const fresh=!r;if(fresh)r=S.rev[w[0]]={step:0,due:plus(1)};
+if(!ok){r.step=0;r.due=plus(1);r.err=(r.err||0)+1}
+else if(!fresh&&(!r.due||r.due<=dayStr())&&!r.m){r.step++;if(r.step>=4){r.m=1;S.elo=Math.min(cap(),S.elo+3)}else r.due=plus([1,3,7,21][r.step])}}
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+function home(){const d=today(),div=['III','II','I'][Math.floor((S.elo%300)/100)];
+view(`<h1>Salut ${esc(S.name||'joueur')}</h1>
+<div class="card"><div class="hex">${RANKS[S.rank||0].toUpperCase()}<br>${div}</div><p style="text-align:center">${S.elo} ELO · ${S.xp} XP · série : ${S.last>=plus(-1)?S.streak:0} j</p><progress max="100" value="${S.elo%100}"></progress></div>
+<div class="card"><b>Défi du jour</b><br>${d.les?'✅':'⬜'} Terminer une leçon<br>${d.good>=10?'✅':'⬜'} 10 bonnes réponses (${Math.min(d.good,10)}/10)<br>${d.play?'✅':'⬜'} Une révision ou une partie classée</div>${saveOk?'':'<p class="ko">Sauvegarde impossible.</p>'}<h1>Parcours</h1>`);if((S.rank||0)<2){btn('🏆 Examen de promotion',exam);app.insertBefore(app.lastChild,app.querySelectorAll('h1')[1])}
+L.forEach((l,k)=>{const open=k===0||S.les[k-1]>=70;const b=btn(`${open?'':'🔒 '}${k+1}. ${l.t}${S.les[k]!=null?' · '+S.les[k]+' %':''}`,()=>lesson(k),open&&!(S.les[k]>=70)?'main':'');b.disabled=!open});
+app.insertAdjacentHTML('beforeend','<p><small>70 % débloque la leçon suivante.</small></p>')}
+function run(steps,pool,ranked,end){let i=0,pts=0,max=0,combo=0;const miss=[];
+const pts_=s=>s.t==='qcm'?1:s.t==='ear'?2:3;
+steps.forEach(s=>{if(s.t!=='see'&&s.t!=='say')max+=pts_(s)});
+function next(){i++;show()}
+function answer(ok,s){const w=s.w;s.ok=ok;track(w,ok);active();const d=today();
+if(ok){pts+=pts_(s);S.xp+=10;d.good++;combo++;const bonus=combo%5===0?20:0;S.xp+=bonus;pop(bonus?`🔥 x${combo}  +${10+bonus} XP`:combo>1?`+10 XP  x${combo}`:'+10 XP')}else{combo=0;tone([220,165]);app.querySelector('.card').classList.add('shake');miss.push(w);S.errors.push({en:w[0],fr:w[1],date:new Date().toISOString()})}save();
+app.querySelectorAll('button,input').forEach(e=>e.disabled=true);
+const p=document.createElement('p');p.className=ok?'ok':'ko';p.textContent=ok?'Correct':`Réponse : « ${w[0]} » = ${w[1]}`;app.appendChild(p);say(w[0]);btn('Continuer',next,'main')}
+function show(){
+if(i>=steps.length){end(max?pts/max:0,miss);return}
+const s=steps[i],{t,w}=s;view(`<progress max="${steps.length}" value="${i}"></progress>${ranked?'<p>Partie classée</p>':''}`);
+const card=h=>app.insertAdjacentHTML('beforeend',`<div class="card">${h}</div>`);
+if(t==='say'){card(`Dis à voix haute :<h1>${w[0]}</h1>${w[1]}`);
+btn('Écouter le modèle',()=>say(w[0]));
+const out=document.createElement('p');let r,tries=0;
+const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+const num={'2':'two','4':'four','7':'seven','1':'one','3':'three','5':'five','6':'six','8':'eight','12':'twelve','15':'fifteen','20':'twenty','30':'thirty','100':'one hundred'};
+const n=x=>x.toLowerCase().replace(/\d+/g,d=>num[d]||d).replace(/o.clock/g,'oclock').replace(/\bi'm\b/g,'i am').replace(/what's/g,'what is').replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
+let done=false;
+const mb=btn('🎤 Parler',()=>{if(!R){out.textContent='Reconnaissance indisponible : passe cet exercice.';return}
+if(r)r.abort();speechSynthesis.cancel();const me=r=new R();r.lang=S.accent;r.maxAlternatives=5;let got=false;out.className='';out.textContent='Parle maintenant…';
+const fail=m=>{if(me!==r||done)return;got=true;clearTimeout(timer);out.textContent=m};
+const timer=setTimeout(()=>{me.stop();setTimeout(()=>{if(!got)fail('Rien reçu. Réessaie ou passe.')},1500)},6000);
+r.onresult=e=>{if(me!==r||done)return;got=true;clearTimeout(timer);const alts=[...e.results[0]].map(a=>a.transcript);
+if(alts.some(a=>n(a)===n(w[0]))){done=true;s.ok=true;mb.disabled=true;S.xp+=10;active();save();pop('🎤 +10 XP');out.className='ok';out.textContent='Compris ! +10 XP';skip.textContent='Continuer'}
+else{out.className='ko';out.textContent=`Compris : « ${alts[0]} ». ${++tries<3?'Réécoute et réessaie.':'Tu peux passer.'}`;if(tries>=3)mb.disabled=true}};
+r.onerror=e=>fail('Micro : '+e.error+'. Réessaie ou passe.');
+try{r.start()}catch(e){fail('Micro occupé, réessaie.')}},'main');
+app.appendChild(out);
+const skip=btn('Passer (sans micro)',()=>{done=true;if(r)r.abort();next()})}
+if(t==='see'){card(`<h1>${w[0]}</h1>${w[1]}`);btn('Écouter',()=>say(w[0]));btn('Écouter lentement',()=>say(w[0],.55));btn('Continuer',next,'main')}
+if(t==='qcm'||t==='ear'){card(t==='ear'?'Qu’as-tu entendu ?':`Que veut dire <b>${w[0]}</b> ?`);
+if(t==='ear')btn('Écouter',()=>say(w[0]));
+shuffle([w,...shuffle(pool.filter(x=>x[0]!==w[0])).slice(0,2)]).forEach(o=>btn(o[1],()=>answer(o===w,s)))}
+if(t==='write'){card(`Écris en anglais : <b>${w[1]}</b>`);
+const f=document.createElement('input');f.autocapitalize='off';f.autocomplete='off';f.spellcheck=false;f.setAttribute('autocorrect','off');app.appendChild(f);
+const n=x=>x.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
+btn('Valider',()=>{if(n(f.value))answer(n(f.value)===n(w[0]),s)},'main')}}
+show()}
+function result(title,html){view(`<h1>${title}</h1><div class="card">${html}</div>`)}
+const list=m=>m.length?'<br><br>À revoir :<br>'+[...new Set(m)].map(w=>`${w[0]} = ${w[1]}`).join('<br>'):'';
+function lesson(k){const W=L[k].w,pick=n=>shuffle(W).slice(0,n);
+run([...W.map(w=>({t:'see',w})),...pick(5).map(w=>({t:'qcm',w})),...pick(3).map(w=>({t:'ear',w})),...pick(3).map(w=>({t:'write',w})),...shuffle(W).sort((a,b)=>b[0].includes(' ')-a[0].includes(' ')).slice(0,3).map(w=>({t:'say',w}))],W,false,(sc,m)=>{
+const pc=Math.round(sc*100);S.les[k]=Math.max(S.les[k]||0,pc);S.xp+=50;today().les=1;save();
+result('Leçon terminée',`<h1>${pc>=90?'⭐⭐⭐':pc>=70?'⭐⭐':'⭐'}</h1>Score : ${pc} %<br>Bonus de fin : +50 XP${list(m)}`);if(pc>=70)party();
+if(pc>=70&&L[k+1])btn('Leçon suivante : '+L[k+1].t,()=>lesson(k+1),'main');
+btn('Refaire',()=>lesson(k));btn('Accueil',home)})}
+function review(){const q=shuffle(due()).slice(0,12);
+if(!q.length){result('Révisions','Rien à réviser aujourd’hui. Les mots vus reviennent à partir du lendemain.');return}
+run(q.map(w=>({t:'write',w})),ALL,false,(sc,m)=>{today().play=1;save();result('Révision terminée',Math.round(sc*100)+' %'+list(m));btn('Accueil',home,'main')})}
+function ranked(){const pool=L.filter((l,k)=>S.les[k]!=null).flatMap(l=>l.w);
+if(!pool.length){result('Mode classé','Termine d’abord une leçon.');return}
+result('Mode classé','15 questions sur les leçons faites. Variation = 100 × (score − 60 %), entre −15 et +40. Au plafond de ton rang, passe l’examen de promotion.');
+btn('Lancer la partie',()=>{const q=shuffle([...pool,...pool]).slice(0,15).map((w,i)=>({t:['qcm','ear','write'][i%3],w}));
+run(q,pool,true,(sc,m)=>{const old=S.elo,dl=Math.max(-15,Math.min(40,Math.round(100*(sc-.6))));S.elo=Math.max(0,Math.min(cap(),S.elo+dl));today().play=1;save();
+result('Résultat',`Score pondéré : ${Math.round(sc*100)} %<br>ELO : ${old} → ${S.elo}${list(m)}`);btn('Accueil',home,'main');if(S.elo>old){pop(`+${S.elo-old} ELO`);if(Math.floor(S.elo/100)>Math.floor(old/100))party()}})},'main')}
+
+// Tour : [réplique entendue, traduction, consigne, réponse modèle, mots-clés acceptés, mauvaise réponse 1, mauvaise réponse 2]
+const C=[
+['🍽 Au restaurant',[
+['Hello! A table for one?','Bonjour ! Une table pour une personne ?','Réponds que vous êtes deux.','No, for two, please','two|2','No, I am two','Yes, for one'],
+['What would you like to drink?','Que voulez-vous boire ?','Demande de l’eau.','Some water, please','water','I like drink water','I am water'],
+['Are you ready to order?','Prêt à commander ?','Commande le poulet.','I would like the chicken, please','chicken','I am the chicken','I will like chicken the'],
+['Is everything okay?','Tout va bien ?','Dis que c’est très bon et remercie.','Yes, it is very good, thank you','good|great|delicious','Yes, I am good food','No thank you, is goodbye'],
+['Anything else?','Autre chose ?','Demande l’addition.','No, the bill, please','bill|check','No, the note of price','Yes, goodbye the money']]],
+['📦 À l’entrepôt',[
+['Good morning! How are you?','Bonjour ! Comment ça va ?','Réponds que ça va et remercie.','I am fine, thank you','fine|good|great','I have fine','I am thank you'],
+['Can you take this order?','Tu peux prendre cette commande ?','Accepte.','Yes, of course','course|sure|yes|okay','Yes, I am order','No, I take yes'],
+['How many boxes do we need?','Combien de cartons faut-il ?','Dis qu’il en faut douze.','We need twelve boxes','twelve|12','We are twelve box','It has twelve'],
+['The pallet is very heavy.','La palette est très lourde.','Propose ton aide.','I can help you','help','I can to help you','You help can I'],
+['Is the order finished?','La commande est finie ?','Dis que pas encore.','No, not yet','yet','No, not already','No, I am not finish']]],
+['🎮 Valorant',[
+['Hey team, can you hear me?','Salut l’équipe, vous m’entendez ?','Confirme que oui.','Yes, I can hear you','hear|yes|yeah','Yes, I can listen you to','Yes, I hear can'],
+['Where is the enemy?','Où est l’ennemi ?','Dis qu’il y en a un sur le site A.','One on A site','a site|on a|one a','One in the A sit','A is one enemy the'],
+['Do you have money to buy?','Tu as de l’argent pour acheter ?','Dis qu’il faut économiser.','No, we need to save','save','No, we must economy','No, we need safe'],
+['I am going to plant the spike.','Je vais poser le spike.','Dis que tu le couvres.','I will cover you','cover','I will couvert you','I cover will you'],
+['Nice shot! Good game.','Beau tir ! Bien joué.','Remercie et réponds bien joué.','Thanks, good game','game|gg','Thank, well play','Thanks, good part']]]];
+const clean=x=>x.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function talks(){view('<h1>Conversations</h1><p>Écoute, puis réponds à voix haute ou choisis une réponse.</p>');
+C.forEach((c,k)=>btn(c[0]+((S.talk||{})[k]!=null?` · ${S.talk[k]}/5`:''),()=>talk(k),'main'));btn('Tester le micro',mic)}
+function talk(k){const[title,turns]=C[k];let i=0,good=0;const notes=[];
+function show(){if(i>=turns.length){S.talk=S.talk||{};S.talk[k]=Math.max(S.talk[k]||0,good);S.xp+=30;today().play=1;active();save();
+result('Bilan',`${good} réponses réussies du premier coup sur ${turns.length}<br>+30 XP${notes.length?'<br><br>À retenir :<br>'+notes.join('<br>'):''}`);if(good>=4)party();btn('Autre conversation',talks,'main');return}
+const[line,fr,goal,model,keys,w1,w2]=turns[i];let done=false,first=true,r;
+view(`<h1>${title}</h1><progress max="5" value="${i}"></progress><div class="card"><b>${line}</b></div><div class="card">🎯 ${goal}</div>`);
+const card=app.querySelector('.card'),out=document.createElement('p');
+const miss=()=>{first=false;tone([220,165]);const t=`${goal} → « ${model} »`;if(!notes.includes(t))notes.push(t)};
+function win(){if(done)return;done=true;if(r)r.abort();if(first){good++;S.xp+=10;pop('+10 XP')}active();save();
+app.querySelectorAll('button').forEach(b=>b.disabled=true);out.className='ok';out.textContent=`Bien ! Formulation naturelle : « ${model} »`;say(model);btn('Continuer',()=>{i++;show()},'main')}
+btn('🔊 Réécouter',()=>say(line));
+btn('Voir la traduction',()=>{if(!card.dataset.fr){card.dataset.fr=1;card.insertAdjacentHTML('beforeend',`<br><small>${fr}</small>`)}});
+btn('🎤 Répondre',()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!R){out.textContent='Micro indisponible : choisis une réponse.';return}
+if(r)r.abort();speechSynthesis.cancel();const me=r=new R();r.lang=S.accent;out.className='';out.textContent='Parle maintenant…';let got=false;
+const timer=setTimeout(()=>{me.stop();setTimeout(()=>{if(!got&&!done&&me===r)out.textContent='Rien reçu. Réessaie ou choisis.'},1500)},8000);
+r.onresult=e=>{if(done||me!==r)return;got=true;clearTimeout(timer);const t=e.results[0][0].transcript;
+if(new RegExp('\\b('+keys+')\\b').test(clean(t)))win();else{miss();out.className='ko';out.textContent=`Compris : « ${t} ». Réessaie ou choisis.`}};
+r.onerror=e=>{got=true;clearTimeout(timer);out.textContent='Micro : '+e.error};try{r.start()}catch(e){out.textContent='Réessaie.'}},'main');
+shuffle([model,w1,w2]).forEach(o=>{const b=btn(o,()=>{if(o===model)win();else{miss();b.disabled=true;out.className='ko';out.textContent='Pas tout à fait, essaie une autre.'}})});
+app.appendChild(out);say(line)}
+show()}
+
+function mic(){view(`<h1>Test du micro</h1><div class="card">Dis : <b>Hello, nice to meet you</b></div>`);
+btn('Écouter le modèle',()=>say('Hello, nice to meet you'));
+const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+const out=document.createElement('div');out.className='card';
+btn('Test 1 : reconnaissance vocale',()=>{
+if(!R){out.textContent='Échec : reconnaissance absente ici.';return}
+const r=new R();r.lang=S.accent;let got=false;out.textContent='Parle maintenant…';
+const timer=setTimeout(()=>{r.stop();setTimeout(()=>{if(!got)out.textContent='Échec : aucun texte reçu.'},1500)},6000);
+r.onresult=e=>{got=true;out.textContent='Réussi. Texte compris : « '+e.results[0][0].transcript+' ». Ce n’est pas une note de prononciation.'};
+r.onerror=e=>{got=true;clearTimeout(timer);out.textContent='Échec : '+e.error};
+try{r.start()}catch(e){out.textContent='Échec : '+e.message}},'main');
+let rec,player;
+const b=btn('Test 2 : m’enregistrer',async()=>{
+if(rec&&rec.state==='recording'){rec.stop();return}
+try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const parts=[];rec=new MediaRecorder(stream);
+rec.ondataavailable=e=>parts.push(e.data);
+rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());player.src=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));b.textContent='Test 2 : m’enregistrer';out.textContent='Réécoute-toi et compare avec le modèle.'};
+rec.start();b.textContent='Arrêter l’enregistrement'}catch(e){out.textContent='Échec du micro : '+e.message}});
+player=document.createElement('audio');player.controls=true;app.append(player,out);out.textContent='Aucun test lancé.'}
+
+function use(id){DB.cur=id;S=DB.list[id];save();theme();home()}
+function profile(){view(`<h1>Profils</h1>`);
+Object.entries(DB.list).forEach(([id,p])=>btn(`${id===DB.cur?'✅ ':''}${p.name||'Joueur'} · ${p.elo||0} ELO · ${p.xp} XP`,()=>use(id)));
+app.insertAdjacentHTML('beforeend',`<div class="card"><label>Nouveau profil<input id="new" placeholder="Prénom"></label></div>`);
+const $=id=>document.getElementById(id);
+btn('Créer ce profil',()=>{const name=$('new').value.trim();if(!name){$('new').focus();return}const id='p'+Date.now();DB.list[id]=DEF(name);use(id)});
+app.insertAdjacentHTML('beforeend',`<h1>Profil actif</h1>
+<label>Prénom<input id="n" value="${esc(S.name)}"></label>
+<label>Accent<select id="a"><option value="en-GB">Britannique</option><option value="en-US">Américain</option></select></label>
+<label>Thème<select id="t"><option value="">Automatique</option><option value="dark">Sombre</option><option value="light">Clair</option></select></label>
+<div class="card">${S.errors.length} erreur(s) enregistrée(s).</div>`);
+$('a').value=S.accent;$('t').value=S.theme;
+btn('Enregistrer les réglages',()=>{S.name=$('n').value.trim();S.accent=$('a').value;S.theme=$('t').value;save();theme();home()},'main');
+btn('Exporter la sauvegarde de ce profil',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='english-quest-sauvegarde.json';a.click()});
+if(Object.keys(DB.list).length>1){let sure=false;const del=btn('Supprimer ce profil',()=>{if(!sure){sure=true;del.textContent='Toucher encore pour supprimer définitivement';return}delete DB.list[DB.cur];use(Object.keys(DB.list)[0])})}}
+theme();home();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
