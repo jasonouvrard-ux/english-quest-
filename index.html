@@ -45,7 +45,7 @@ h2{font-size:19px;margin:20px 0 6px;font-style:italic;text-shadow:2px 2px 0 rgba
 @media(prefers-reduced-motion:reduce){.petal{display:none}.bob,.jump{animation:none!important}.bit{display:none}.pop,.shake{animation-duration:.01s}.pop{animation:none}}
 </style></head><body>
 <main id="app"></main>
-<nav><button onclick="home()">🏠 Accueil</button><button onclick="review()">📚 Réviser</button><button onclick="ranked()">⚔️ Classé</button><button onclick="jobs()">💼 Métiers</button><button onclick="talks()">💬 Parler</button><button onclick="exam()">🏆 Montée</button><button onclick="mic()">🎤 Micro</button><button onclick="profile()">👤 Profil</button></nav>
+<nav><button onclick="home()">🏠 Accueil</button><button onclick="review()">📚 Réviser</button><button onclick="ranked()">⚔️ Classé</button><button onclick="jobs()">💼 Métiers</button><button onclick="talks()">💬 Parler</button><button onclick="exam()">🏆 Montée</button><button onclick="collection()">🎖 Collection</button><button onclick="mic()">🎤 Micro</button><button onclick="profile()">👤 Profil</button></nav>
 <script>
 const KEY='eq-v1',app=document.getElementById('app');
 const PK='eq-profiles';
@@ -164,7 +164,7 @@ Les idiomes|Leur sens ne se traduit pas mot à mot ; on les apprend en bloc.|It�
 L’inversion|Après not only ou hardly en tête, on inverse auxiliaire et sujet.|Not only ___ cheap, it is fast.|is it|it is|it does|Hardly ___ sat down when he called.|had I|I had|I have`.split('\n').map(x=>x.split('|'));
 const gapSteps=k=>{const g=G[k];return [2,6].map(i=>({t:'gap',w:[g[i].replace('___',g[i+1]),g[0]],q:g[i],o:g.slice(i+1,i+4)}))};
 
-const START=[0,8,16,19,22,25,28],VER=15;
+const START=[0,8,16,19,22,25,28],VER=16;
 const rankOf=k=>START.findIndex(x=>k<x)-1;
 const isOpen=k=>{const r=Math.floor(dv()/3);return k===0||rankOf(k)<r||(rankOf(k)===r&&k===START[r])||S.les[k-1]>=70||S.les[k]!=null};
 const TESTS={write:['✍️ Test écrit','Traduire vers l’anglais'],ear:['👂 Test oral','Comprendre ce que tu entends'],say:['🎤 Test vocal','Dire en anglais à voix haute']};
@@ -245,7 +245,7 @@ const f=document.createElement('input');f.autocapitalize='off';f.autocomplete='o
 const n=x=>x.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
 btn('Valider',()=>{if(n(f.value))answer(n(f.value)===n(w[0]),s)},'main');if(ranked&&ranked.noTrack)btn('Je ne sais pas',()=>answer(false,s))}}
 show()}
-function result(title,html){view(`<h1>${title}</h1><div class="card">${html}</div>`)}
+function result(title,html){view(`<h1>${title}</h1><div class="card">${html}</div>`);const f=unlock();if(f.length){app.insertAdjacentHTML('beforeend',`<div class="card"><b>Artefact débloqué !</b><br>${f.map(a=>a[0]+' '+a[1]).join('<br>')}</div>`);party()}}
 const list=m=>m.length?'<br><br>À revoir :<br>'+[...new Set(m)].map(w=>`${w[0]} = ${w[1]}`).join('<br>'):'';
 function lesson(k){const W=L[k].w,pick=n=>shuffle(W).slice(0,n);
 run([{t:'rule',k},...W.map(w=>({t:'see',w})),...pick(5).map(w=>({t:'qcm',w})),...pick(3).map(w=>({t:'ear',w})),...gapSteps(k),...pick(3).map(w=>({t:'write',w})),...shuffle(W).sort((a,b)=>b[0].includes(' ')-a[0].includes(' ')).slice(0,3).map(w=>({t:'say',w}))],W,false,(sc,m)=>{
@@ -353,6 +353,20 @@ C.push(['💼 Entretien d’embauche',[
 ['When will it arrive?','Quand arrivera-t-elle ?','Dis demain matin.','It will arrive tomorrow morning','tomorrow','It arrives the morning of tomorrow','It will arrived tomorrow'],
 ['Okay, thank you.','D’accord, merci.','Souhaite-lui une bonne journée.','You are welcome, have a nice day','day|welcome','Have a good journey','Make a nice day']]]);
 
+const count=(o,min)=>Object.values(o||{}).filter(v=>v>=min).length;
+const ART=[['👣','Premier pas','Commun','Terminer 1 leçon',()=>count(S.les,0)>=1],['📗','Studieux','Commun','Terminer 5 leçons',()=>count(S.les,0)>=5],['🎯','Sans faute','Commun','100 % à une leçon',()=>count(S.les,100)>=1],
+['🔥','Flamme','Rare','3 jours de suite',()=>S.streak>=3],['☄️','Brasier','Épique','7 jours de suite',()=>S.streak>=7],['⚔️','Chasseur de boss','Rare','Vaincre 1 boss',()=>S.boss>=1],['👑','Terreur des boss','Légendaire','Vaincre 10 boss',()=>S.boss>=10],
+['🗣','Orateur','Rare','5/5 à une conversation',()=>count(S.talk,5)>=1],['💼','Touche-à-tout','Épique','70 % dans les 9 métiers',()=>count(S.job,70)>=9],['💎','Mille XP','Rare','Atteindre 1000 XP',()=>S.xp>=1000],
+['🥉','Sceau de Bronze','Rare','Atteindre Bronze',()=>dv()>=3],['🥇','Couronne d’Or','Épique','Atteindre Or',()=>dv()>=9],['🌌','Étoile de Diamant','Mythique','Atteindre Diamant',()=>dv()>=15]];
+function unlock(){S.art=S.art||{};const fresh=ART.filter(a=>!S.art[a[1]]&&a[4]());fresh.forEach(a=>S.art[a[1]]=dayStr());if(fresh.length)save();return fresh}
+function collection(){unlock();view(`<h1>Collection</h1><p>${Object.keys(S.art).length} / ${ART.length} artefacts</p>`+ART.map(([i,n,r,c])=>{const got=S.art[n];return `<div class="card" style="${got?'border-color:var(--ok)':'opacity:.5'}"><span style="font-size:30px">${got?i:'🔒'}</span> <b>${n}</b> · ${r}<br><small>${c}</small></div>`}).join(''))}
+function restore(file){const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d||typeof d.xp!=='number')throw 0;
+const p=Object.assign(DEF(''),d);['xp','elo','done','best','streak','boss','div','av'].forEach(k=>{if(p[k]!=null)p[k]=Number(p[k])||0});['les','talk','job'].forEach(k=>{if(p[k])for(const i in p[k])p[k][i]=Number(p[k][i])||0});p.name=String(p.name||'')+' (restauré)';
+const id='p'+Date.now();DB.list[id]=p;use(id)}catch(e){pop('Fichier non valide')}};rd.readAsText(file)}
+function backup(){const name='english-quest-sauvegarde.json',txt=JSON.stringify(S);
+try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}}catch(e){}
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;a.click()}
+
 function mic(){view(`<h1>Test du micro</h1><button onclick="home()">Retour</button><div class="card">Dis : <b>Hello, nice to meet you</b></div>`);
 btn('Écouter le modèle',()=>say('Hello, nice to meet you'));
 const R=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -391,7 +405,9 @@ app.querySelectorAll('.avs button').forEach(b=>b.onclick=()=>{S.av=Number(b.data
 btn('Enregistrer les réglages',()=>{S.name=$('n').value.trim();S.accent=$('a').value;S.theme=$('t').value;save();theme();home()},'main');
 btn(`Boss surprise : ${S.bossOn===false?'désactivé':'activé'}`,()=>{S.bossOn=S.bossOn===false;S.bossReady=false;save();profile()});
 if(S.placed)btn('🎯 Refaire le test de placement',()=>{S.pt={};placement()});else btn('Retour au test de placement',placement,'main');app.insertAdjacentHTML('beforeend',`<p>Version ${VER}</p>`);
-btn('Exporter la sauvegarde de ce profil',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='english-quest-sauvegarde.json';a.click()});
+btn('Exporter la sauvegarde de ce profil',backup);
+app.insertAdjacentHTML('beforeend','<div class="card"><label>Restaurer une sauvegarde<input type="file" id="imp" accept=".json,application/json"></label></div>');
+$('imp').onchange=e=>{if(e.target.files[0])restore(e.target.files[0])};
 if(Object.keys(DB.list).length>1){let sure=false;const del=btn('Supprimer ce profil',()=>{if(!sure){sure=true;del.textContent='Toucher encore pour supprimer définitivement';return}delete DB.list[DB.cur];use(Object.keys(DB.list)[0])})}}
 theme();home();petals();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
