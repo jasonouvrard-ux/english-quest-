@@ -133,7 +133,38 @@ L.push(...[
 ['Diamant · Idiomes','a piece of cake=un jeu d’enfant|to call it a day=s’arrêter pour aujourd’hui|to hit the nail on the head=mettre le doigt dessus|once in a blue moon=tous les trente-six du mois|to be on the same page=être sur la même longueur d’onde|to cut corners=bâcler le travail'],
 ['Diamant · Soutenu','Not only is it cheap, it is also fast=Non seulement c’est bon marché, mais c’est aussi rapide|Hardly had I sat down when he called=À peine étais-je assis qu’il a appelé|despite the fact that=malgré le fait que|to take something for granted=tenir quelque chose pour acquis|provided that=à condition que|in the long run=à long terme']
 ].map(([t,s])=>({t,w:s.split('|').map(x=>x.split('='))})));
-const START=[0,8,16,19,22,25,28],VER=13;
+// titre|règle|phrase|réponse|faux|faux|phrase|réponse|faux|faux
+const G=`Saluer|Good morning le matin, good evening le soir. Good night sert à se quitter pour la nuit.|At 8 p.m. you arrive: « Good ___! »|evening|night|morning|How ___ you?|are|is|am
+To be|I am, you are, he/she/it is, we/they are.|I ___ French.|am|is|are|She ___ my friend.|is|are|am
+Les quantités|There is + singulier, there are + pluriel. Le pluriel prend souvent un s (box → boxes).|There ___ ten boxes.|are|is|am|I have two ___.|brothers|brother|brotheres
+L’adjectif|Il se place avant le nom et ne prend jamais de s.|I have a ___.|red car|car red|cars red|Two ___ boxes.|blue|blues|bluees
+Dates et heures|On + jour, at + heure. Les jours prennent une majuscule.|See you ___ Monday.|on|at|in|I start ___ six o’clock.|at|on|in
+Les possessifs|my, your, his (à lui), her (à elle), our, their.|Anna and ___ brother.|her|his|she|Tom loves ___ wife.|his|her|he
+Le présent simple|On ajoute s avec he, she, it : he works.|He ___ coffee.|wants|want|wanting|I ___ to work.|go|goes|going
+Can|Can + verbe sans to, identique à toutes les personnes.|I can ___ you.|help|to help|helping|___ you help me?|Can|Are|Is
+Some et any|Some dans une phrase positive, any dans les négations et questions.|I want ___ water.|some|any|a|There isn’t ___ bread.|any|some|a
+L’impératif|Le verbe seul donne un ordre ; don’t + verbe pour interdire.|___ left at the shop.|Turn|Turns|To turn|___ go there.|Don’t|Not|No
+It pour la météo|La météo utilise it. Trousers et shoes sont pluriels.|___ is cold today.|It|He|There|My shoes ___ new.|are|is|am
+La fréquence|always, often, never se placent avant le verbe.|I ___ late.|never finish|finish never|never to finish|She ___ early.|always gets up|gets always up|always get up
+Les questions|Do ou does + sujet + verbe de base.|___ you like it?|Do|Does|Are|___ he work here?|Does|Do|Is
+Le prétérit|Verbes réguliers en -ed ; did pour questions et négations.|I ___ yesterday.|worked|work|working|Did you ___?|finish|finished|finishing
+Avoir besoin|I need + nom, ou need to + verbe.|I need ___ a break.|to take|take|taking|She ___ help.|needs|need|needing
+Réserver|I have a booking. Can you + verbe pour demander poliment.|I have ___ booking.|a|an|some|Can you ___, please?|repeat|to repeat|repeating
+Le futur|Be going to pour un projet, will pour une décision immédiate.|I am going ___ travel.|to|for|at|The phone is ringing: I ___ get it.|will|am|go
+Le present perfect|Have ou has + participe passé, pour une expérience.|I have never ___ there.|been|was|be|___ you ever tried it?|Have|Did|Are
+Conseil et obligation|Should conseille, must oblige, don’t have to : pas nécessaire.|You ___ rest, you look tired.|should|are|to|You must ___ gloves.|wear|to wear|wearing
+Donner son avis|I agree est un verbe : on ne dit pas I am agree.|I totally ___.|agree|am agree|agreeing|It depends ___ the price.|on|of|from
+Les conditionnels|If + présent → will. If + prétérit → would.|If it rains, we ___ stay.|will|would|did|If I had time, I ___ help.|would|will|am
+Le passif|Be + participe passé : on insiste sur l’action.|The delivery has been ___.|delayed|delay|delaying|The orders ___ prepared here.|are|is|have
+Le past perfect|Had + participe : une action antérieure à une autre.|When I arrived, he had ___.|left|leave|leaving|I have been waiting ___ an hour.|for|since|during
+Les verbes à particule|La particule change le sens : give up = abandonner.|Never give ___.|up|on|at|Can you look ___ my dog?|after|for|at
+Les connecteurs|Although + phrase ; despite + nom ou -ing.|___ it was late, we stayed.|Although|Despite|However|I am used to ___ early.|working|work|worked
+Les regrets|Should have + participe : j’aurais dû.|I should have ___.|known|knew|know|If I had studied, I would have ___.|passed|pass|passing
+Les idiomes|Leur sens ne se traduit pas mot à mot ; on les apprend en bloc.|It’s a piece of ___.|cake|bread|pie|Let’s call it a ___.|day|night|time
+L’inversion|Après not only ou hardly en tête, on inverse auxiliaire et sujet.|Not only ___ cheap, it is fast.|is it|it is|it does|Hardly ___ sat down when he called.|had I|I had|I have`.split('\n').map(x=>x.split('|'));
+const gapSteps=k=>{const g=G[k];return [2,6].map(i=>({t:'gap',w:[g[i].replace('___',g[i+1]),g[0]],q:g[i],o:g.slice(i+1,i+4)}))};
+
+const START=[0,8,16,19,22,25,28],VER=14;
 const rankOf=k=>START.findIndex(x=>k<x)-1;
 const isOpen=k=>{const r=Math.floor(dv()/3);return k===0||rankOf(k)<r||(rankOf(k)===r&&k===START[r])||S.les[k-1]>=70||S.les[k]!=null};
 const TESTS={write:['✍️ Test écrit','Traduire vers l’anglais'],ear:['👂 Test oral','Comprendre ce que tu entends'],say:['🎤 Test vocal','Dire en anglais à voix haute']};
@@ -173,9 +204,9 @@ L.forEach((l,k)=>{const open=isOpen(k);if(START.includes(k))app.insertAdjacentHT
 app.insertAdjacentHTML('beforeend',`<p><small>70 % débloque la leçon suivante. Version ${VER}</small></p>`)}
 function run(steps,pool,ranked,end){let i=0,pts=0,max=0,combo=0;const miss=[];
 const pts_=s=>s.t==='qcm'?1:s.t==='ear'?2:3;
-steps.forEach(s=>{if(s.t!=='see'&&s.t!=='say')max+=pts_(s)});
+steps.forEach(s=>{if(s.t!=='see'&&s.t!=='say'&&s.t!=='rule')max+=pts_(s)});
 function next(){i++;if(ranked&&ranked.over&&ranked.over())i=steps.length;show()}
-function answer(ok,s){const w=s.w;s.ok=ok;react((ranked&&ranked.hit)?(ok?'sad':'happy'):(ok?'happy':'sad'));if(ranked&&ranked.hit){const q=app.querySelector('.buddy span');q.textContent=ok?'Aïe !':'Ha ha !'}if(ranked&&ranked.hit)ranked.hit(ok);const T=ranked&&ranked.noTrack;if(!T)track(w,ok);active();const d=today();
+function answer(ok,s){const w=s.w;s.ok=ok;react((ranked&&ranked.hit)?(ok?'sad':'happy'):(ok?'happy':'sad'));if(ranked&&ranked.hit){const q=app.querySelector('.buddy span');q.textContent=ok?'Aïe !':'Ha ha !'}if(ranked&&ranked.hit)ranked.hit(ok);const T=(ranked&&ranked.noTrack)||s.t==='gap';if(!T)track(w,ok);active();const d=today();
 if(ok){pts+=pts_(s);S.xp+=10;d.good++;combo++;const bonus=combo%5===0?20:0;S.xp+=bonus;pop(bonus?`🔥 x${combo}  +${10+bonus} XP`:combo>1?`+10 XP  x${combo}`:'+10 XP')}else{combo=0;tone([220,165]);app.querySelector('.card').classList.add('shake');miss.push(w);if(!T)S.errors.push({en:w[0],fr:w[1],date:new Date().toISOString()})}save();
 app.querySelectorAll('button,input').forEach(e=>e.disabled=true);
 const p=document.createElement('p');p.className=ok?'ok':'ko';p.textContent=ok?'Correct':`Réponse : « ${w[0]} » = ${w[1]}`;app.appendChild(p);say(w[0]);btn('Continuer',next,'main')}
@@ -203,6 +234,8 @@ r.onerror=e=>fail('Micro : '+e.error+'. Réessaie ou passe.');
 try{r.start()}catch(e){fail('Micro occupé, réessaie.')}},'main');
 app.appendChild(out);
 const skip=btn('Passer (sans micro)',()=>{done=true;if(r)r.abort();next()})}
+if(t==='rule'){card(`<b>📘 ${G[s.k][0]}</b><br>${G[s.k][1]}`);btn('J’ai compris',next,'main')}
+if(t==='gap'){card(`Complète :<br><b>${s.q}</b>`);shuffle(s.o).forEach(o=>btn(o,()=>answer(o===s.o[0],s)))}
 if(t==='see'){card(`<h1>${w[0]}</h1>${w[1]}`);btn('Écouter',()=>say(w[0]));btn('Écouter lentement',()=>say(w[0],.55));btn('Continuer',next,'main')}
 if(t==='qcm'||t==='ear'){card(t==='ear'?'Qu’as-tu entendu ?':`Que veut dire <b>${w[0]}</b> ?`);
 if(t==='ear')btn('Écouter',()=>say(w[0]));
@@ -215,7 +248,7 @@ show()}
 function result(title,html){view(`<h1>${title}</h1><div class="card">${html}</div>`)}
 const list=m=>m.length?'<br><br>À revoir :<br>'+[...new Set(m)].map(w=>`${w[0]} = ${w[1]}`).join('<br>'):'';
 function lesson(k){const W=L[k].w,pick=n=>shuffle(W).slice(0,n);
-run([...W.map(w=>({t:'see',w})),...pick(5).map(w=>({t:'qcm',w})),...pick(3).map(w=>({t:'ear',w})),...pick(3).map(w=>({t:'write',w})),...shuffle(W).sort((a,b)=>b[0].includes(' ')-a[0].includes(' ')).slice(0,3).map(w=>({t:'say',w}))],W,false,(sc,m)=>{
+run([{t:'rule',k},...W.map(w=>({t:'see',w})),...pick(5).map(w=>({t:'qcm',w})),...pick(3).map(w=>({t:'ear',w})),...gapSteps(k),...pick(3).map(w=>({t:'write',w})),...shuffle(W).sort((a,b)=>b[0].includes(' ')-a[0].includes(' ')).slice(0,3).map(w=>({t:'say',w}))],W,false,(sc,m)=>{
 const pc=Math.round(sc*100);S.les[k]=Math.max(S.les[k]||0,pc);S.xp+=50;today().les=1;save();
 result('Leçon terminée',`<h1>${pc>=90?'⭐⭐⭐':pc>=70?'⭐⭐':'⭐'}</h1>Score : ${pc} %<br>Bonus de fin : +50 XP${list(m)}`);if(pc>=70)party();maybeBoss();
 if(pc>=70&&L[k+1])btn('Leçon suivante : '+L[k+1].t,()=>lesson(k+1),'main');
