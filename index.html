@@ -23,8 +23,8 @@ button.main{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:7
 progress{width:100%;accent-color:var(--ac)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);display:flex;gap:4px;padding:4px 8px env(safe-area-inset-bottom)}
 audio{width:100%}
-nav{transition:transform .3s ease}nav.off{transform:translateY(100%)}
-nav #grip{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);width:76px;min-height:30px;height:30px;margin:0;padding:0;border:0;border-radius:14px 14px 0 0;background:var(--card);font-size:14px}
+nav{overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+nav button{flex:0 0 28%;scroll-snap-align:start;white-space:nowrap;font-size:15px;padding:6px}
 html{background:var(--bg)}body{background:transparent;position:relative}
 body::before{content:"";position:fixed;inset:0;z-index:-2;background:radial-gradient(rgba(124,92,255,.35) 1.3px,transparent 2px) 0 0/12px 12px,repeating-conic-gradient(from 0deg at 50% 22%,rgba(124,92,255,.17) 0 2.5deg,transparent 2.5deg 9deg),linear-gradient(rgba(255,92,160,.18),transparent 45%,rgba(124,92,255,.35))}
 body::after{content:"";position:fixed;left:0;right:0;bottom:56px;height:220px;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20400%20200%27%20preserveAspectRatio%3D%27xMidYMax%20slice%27%3E%3Ccircle%20cx%3D%27320%27%20cy%3D%2755%27%20r%3D%2738%27%20fill%3D%27%23ffd9a0%27%20opacity%3D%27.8%27/%3E%3Cpath%20d%3D%27M0%20200V140h30v-30h25v45h20V95h18l8-16%208%2016h16v70h30v-40h35v30h30V105h30v55h20v-35h40v45h25v-30h35v60z%27%20fill%3D%27%233a2a78%27%20opacity%3D%27.75%27/%3E%3Cg%20fill%3D%27%23e0435c%27%3E%3Cpath%20d%3D%27M135%20118q55%2012%20110%200l-3%2014q-52%209-104%200z%27/%3E%3Cpath%20d%3D%27M150%20142h80v8h-80zM157%20130h10v70h-10zM213%20130h10v70h-10z%27/%3E%3C/g%3E%3C/svg%3E") bottom/cover no-repeat}
@@ -45,7 +45,7 @@ h2{font-size:19px;margin:20px 0 6px;font-style:italic;text-shadow:2px 2px 0 rgba
 @media(prefers-reduced-motion:reduce){.petal{display:none}.bob,.jump{animation:none!important}.bit{display:none}.pop,.shake{animation-duration:.01s}.pop{animation:none}}
 </style></head><body>
 <main id="app"></main>
-<nav><button id="grip" aria-label="Afficher ou ranger le menu">▼</button><button onclick="home()">Accueil</button><button onclick="review()">Réviser</button><button onclick="ranked()">Classé</button><button onclick="talks()">Parler</button><button onclick="profile()">Profil</button></nav>
+<nav><button onclick="home()">🏠 Accueil</button><button onclick="review()">📚 Réviser</button><button onclick="ranked()">⚔️ Classé</button><button onclick="talks()">💬 Parler</button><button onclick="exam()">🏆 Montée</button><button onclick="mic()">🎤 Micro</button><button onclick="profile()">👤 Profil</button></nav>
 <script>
 const KEY='eq-v1',app=document.getElementById('app');
 const PK='eq-profiles';
@@ -133,7 +133,7 @@ L.push(...[
 ['Diamant · Idiomes','a piece of cake=un jeu d’enfant|to call it a day=s’arrêter pour aujourd’hui|to hit the nail on the head=mettre le doigt dessus|once in a blue moon=tous les trente-six du mois|to be on the same page=être sur la même longueur d’onde|to cut corners=bâcler le travail'],
 ['Diamant · Soutenu','Not only is it cheap, it is also fast=Non seulement c’est bon marché, mais c’est aussi rapide|Hardly had I sat down when he called=À peine étais-je assis qu’il a appelé|despite the fact that=malgré le fait que|to take something for granted=tenir quelque chose pour acquis|provided that=à condition que|in the long run=à long terme']
 ].map(([t,s])=>({t,w:s.split('|').map(x=>x.split('='))})));
-const START=[0,8,16,19,22,25,28],VER=12;
+const START=[0,8,16,19,22,25,28],VER=13;
 const rankOf=k=>START.findIndex(x=>k<x)-1;
 const isOpen=k=>{const r=Math.floor(dv()/3);return k===0||rankOf(k)<r||(rankOf(k)===r&&k===START[r])||S.les[k-1]>=70||S.les[k]!=null};
 const TESTS={write:['✍️ Test écrit','Traduire vers l’anglais'],ear:['👂 Test oral','Comprendre ce que tu entends'],say:['🎤 Test vocal','Dire en anglais à voix haute']};
@@ -330,11 +330,5 @@ if(S.placed)btn('🎯 Refaire le test de placement',()=>{S.pt={};placement()});e
 btn('Exporter la sauvegarde de ce profil',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='english-quest-sauvegarde.json';a.click()});
 if(Object.keys(DB.list).length>1){let sure=false;const del=btn('Supprimer ce profil',()=>{if(!sure){sure=true;del.textContent='Toucher encore pour supprimer définitivement';return}delete DB.list[DB.cur];use(Object.keys(DB.list)[0])})}}
 theme();home();petals();
-const bar=document.querySelector('nav'),grip=document.getElementById('grip');
-const slide=off=>{bar.classList.toggle('off',off);grip.textContent=off?'▲':'▼'};
-grip.onclick=()=>slide(!bar.classList.contains('off'));
-let lastY=0;addEventListener('scroll',()=>{const y=Math.max(0,scrollY);if(Math.abs(y-lastY)<8)return;slide(y>lastY&&y>60);lastY=y},{passive:true});
-let touchY=null;bar.addEventListener('touchstart',e=>touchY=e.touches[0].clientY,{passive:true});
-bar.addEventListener('touchend',e=>{if(touchY===null)return;const dy=e.changedTouches[0].clientY-touchY;if(Math.abs(dy)>25)slide(dy>0);touchY=null},{passive:true});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
