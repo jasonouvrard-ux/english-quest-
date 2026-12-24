@@ -45,7 +45,7 @@ h2{font-size:19px;margin:20px 0 6px;font-style:italic;text-shadow:2px 2px 0 rgba
 @media(prefers-reduced-motion:reduce){.petal{display:none}.bob,.jump{animation:none!important}.bit{display:none}.pop,.shake{animation-duration:.01s}.pop{animation:none}}
 </style></head><body>
 <main id="app"></main>
-<nav><button onclick="home()">🏠 Accueil</button><button onclick="review()">📚 Réviser</button><button onclick="ranked()">⚔️ Classé</button><button onclick="jobs()">💼 Métiers</button><button onclick="talks()">💬 Parler</button><button onclick="exam()">🏆 Montée</button><button onclick="stats()">📊 Stats</button><button onclick="collection()">🎖 Collection</button><button onclick="mic()">🎤 Micro</button><button onclick="profile()">👤 Profil</button></nav>
+<nav><button onclick="home()">🏠 Accueil</button><button onclick="review()">📚 Réviser</button><button onclick="ranked()">⚔️ Classé</button><button onclick="jobs()">💼 Métiers</button><button onclick="audio()">🎧 Écouter</button><button onclick="talks()">💬 Parler</button><button onclick="exam()">🏆 Montée</button><button onclick="stats()">📊 Stats</button><button onclick="collection()">🎖 Collection</button><button onclick="mic()">🎤 Micro</button><button onclick="profile()">👤 Profil</button></nav>
 <script>
 const KEY='eq-v1',app=document.getElementById('app');
 const PK='eq-profiles';
@@ -65,7 +65,7 @@ let ac;
 function tone(notes){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)})}catch(e){}}
 function pop(text){const p=document.createElement('div');p.className='pop';p.textContent=text;document.body.appendChild(p);setTimeout(()=>p.remove(),1100);tone([660,880])}
 function party(){const c=['#7C5CFF','#2EE6A6','#FF5C7A','#FFC83D'];for(let i=0;i<60;i++){const b=document.createElement('div');b.className='bit';b.style.cssText=`left:${Math.random()*100}vw;background:${c[i%4]};animation-delay:${Math.random()*.6}s`;document.body.appendChild(b);setTimeout(()=>b.remove(),2600)}tone([523,659,784,1047])}
-function view(h){document.querySelector('nav').style.display=S.placed?'':'none';app.innerHTML=h;scrollTo(0,0)}
+function view(h){window.speechSynthesis&&speechSynthesis.cancel();document.querySelector('nav').style.display=S.placed?'':'none';app.innerHTML=h;scrollTo(0,0)}
 function btn(label,fn,cls){const b=document.createElement('button');b.textContent=label;b.className=cls||'';b.onclick=fn;app.appendChild(b);return b}
 const L=[
 ['Salutations','Hello=Bonjour / Salut|Good morning=Bonjour (le matin)|Good evening=Bonsoir|Goodbye=Au revoir|See you tomorrow=À demain|How are you?=Comment vas-tu ?|Fine, thank you=Bien, merci|Nice to meet you=Enchanté'],
@@ -164,7 +164,7 @@ Les idiomes|Leur sens ne se traduit pas mot à mot ; on les apprend en bloc.|It�
 L’inversion|Après not only ou hardly en tête, on inverse auxiliaire et sujet.|Not only ___ cheap, it is fast.|is it|it is|it does|Hardly ___ sat down when he called.|had I|I had|I have`.split('\n').map(x=>x.split('|'));
 const gapSteps=k=>{const g=G[k];return [2,6].map(i=>({t:'gap',w:[g[i].replace('___',g[i+1]),g[0]],q:g[i],o:g.slice(i+1,i+4)}))};
 
-const START=[0,8,16,19,22,25,28],VER=17;
+const START=[0,8,16,19,22,25,28],VER=18;
 const rankOf=k=>START.findIndex(x=>k<x)-1;
 const isOpen=k=>{const r=Math.floor(dv()/3);return k===0||rankOf(k)<r||(rankOf(k)===r&&k===START[r])||S.les[k-1]>=70||S.les[k]!=null};
 const TESTS={write:['✍️ Test écrit','Traduire vers l’anglais'],ear:['👂 Test oral','Comprendre ce que tu entends'],say:['🎤 Test vocal','Dire en anglais à voix haute']};
@@ -200,6 +200,7 @@ view(`<h1>Salut ${esc(S.name||'joueur')}</h1>
 <div class="card"><div class="hex">${RANKS[Math.floor(dv()/3)].toUpperCase()}<br>${div}</div><p style="text-align:center">${S.elo} ELO · ${S.xp} XP · série : ${S.last>=plus(-1)?S.streak:0} j</p><progress max="100" value="${S.elo%100}"></progress></div>
 <div class="card"><b>Défi du jour</b><br>${d.les?'✅':'⬜'} Terminer une leçon<br>${d.good>=10?'✅':'⬜'} 10 bonnes réponses (${Math.min(d.good,10)}/10)<br>${d.play?'✅':'⬜'} Une révision ou une partie classée</div>${saveOk?'':'<p class="ko">Sauvegarde impossible.</p>'}<h1>Parcours</h1>`);const up=(el)=>app.insertBefore(el,app.querySelectorAll('h1')[1]);if(dv()<17)up(btn(`🏆 Test de montée${S.elo>=cap()?' disponible !':''}`,exam,S.elo>=cap()?'main':''));if(S.bossReady)up(btn('👾 Un boss t’attend',boss,'main'))
 app.querySelector('h1').insertAdjacentHTML('afterend',buddy('nova',hello()));
+up(btn(`⏱ Séance express (${S.dur||10} min)`,express,'main'));app.querySelectorAll('h1')[1].insertAdjacentHTML('beforebegin',weekly());
 L.forEach((l,k)=>{const open=isOpen(k);if(START.includes(k))app.insertAdjacentHTML('beforeend',`<h2>Rang ${RANKS[rankOf(k)]}</h2>`);const b=btn(`${open?'':'🔒 '}${k+1}. ${l.t}${S.les[k]!=null?' · '+S.les[k]+' %':''}`,()=>lesson(k),open&&!(S.les[k]>=70)?'main':'');b.disabled=!open});
 app.insertAdjacentHTML('beforeend',`<p><small>70 % débloque la leçon suivante. Version ${VER}</small></p>`)}
 function run(steps,pool,ranked,end){let i=0,pts=0,max=0,combo=0;const miss=[];
@@ -388,6 +389,37 @@ app.insertAdjacentHTML('beforeend',`<div class="card"><b>Bilan sur 7 jours</b><b
 <div class="card"><b>Par compétence</b>${sk.length?sk.map(x=>`<br>${SKILL[x.k]} : ${x.p} %<progress max="100" value="${x.p}"></progress>`).join(''):'<br>Pas encore de données.'}</div>
 <div class="card">${dname(dv())} · ${S.elo} ELO · ${S.xp} XP<br>${mast} mot(s) maîtrisé(s) · ${min} min dans l’application</div>`)}
 
+// titre, rang, lignes, question, bonne réponse, deux fausses
+const AUD=[
+['☕ Au café','Fer',['Hello! What would you like?','A coffee, please.','With milk?','No, thank you.'],'Que commande le client ?','Un café sans lait','Un café au lait','Un thé'],
+['🗺 Le chemin','Bronze',['Excuse me, where is the station?','Go straight on, then turn left.','Is it far?','No, it is five minutes on foot.'],'Comment aller à la gare ?','Tout droit puis à gauche','Tout droit puis à droite','En bus'],
+['📞 Au téléphone','Argent',['Good morning, can I speak to Ms Green?','I am sorry, she is in a meeting.','Could you ask her to call me back?','Of course. I will tell her after lunch.'],'Pourquoi ne répond-elle pas ?','Elle est en réunion','Elle est en vacances','Elle déjeune'],
+['📦 Une livraison en retard','Or',['The delivery has been delayed again.','Do you know why?','The truck broke down this morning.','Then we had better warn the customer.'],'Quelle est la cause du retard ?','Le camion est en panne','Il y a des bouchons','Le client est absent'],
+['📖 Une petite histoire','Platine',['Last winter, Emma missed her train.','While she was waiting, she met an old friend.','They had not seen each other for years.','In the end, missing that train was the best part of her day.'],'Qu’est-il arrivé pendant qu’elle attendait ?','Elle a retrouvé un vieil ami','Elle a perdu son billet','Elle est rentrée chez elle']];
+let play=0;
+function audio(){view('<h1>Bibliothèque audio</h1><p>Écoute d’abord sans lire.</p>');AUD.forEach((a,k)=>btn(`${a[0]} · ${a[1]}`,()=>track1(k)))}
+function track1(k){const[t,,lines,q,good,w1,w2]=AUD[k];let loop=false;view(`<h1>${t}</h1>`);
+const txt=document.createElement('div');txt.className='card';txt.hidden=true;txt.innerHTML=lines.map(l=>`<p>${l}</p>`).join('');
+const start=rate=>{if(!window.speechSynthesis)return pop('Audio indisponible');speechSynthesis.cancel();const me=++play;
+const vs=speechSynthesis.getVoices().filter(v=>v.lang.replace('_','-')===S.accent);
+const next=i=>{if(me!==play||!txt.isConnected)return;if(i>=lines.length){if(loop)next(0);return}
+const u=new SpeechSynthesisUtterance(lines[i]);u.lang=S.accent;u.rate=rate;const two=k<4&&i%2;if(vs.length)u.voice=vs[two&&vs.length>1?1:0];u.pitch=two?1.25:.9;u.onend=()=>next(i+1);speechSynthesis.speak(u)};next(0)};
+btn('🐢 Lent',()=>start(.6));btn('▶️ Normal',()=>start(.85),'main');btn('🐇 Naturel',()=>start(1));
+const lb=btn('🔁 Répétition : non',()=>{loop=!loop;lb.textContent='🔁 Répétition : '+(loop?'oui':'non')});
+btn('⏹ Arrêter',()=>{play++;window.speechSynthesis&&speechSynthesis.cancel()});
+btn('Afficher / masquer le texte',()=>txt.hidden=!txt.hidden);app.appendChild(txt);
+app.insertAdjacentHTML('beforeend',`<div class="card"><b>${q}</b></div>`);const out=document.createElement('p');
+shuffle([good,w1,w2]).forEach(o=>btn(o,()=>{const ok=o===good;record('ear',ok);out.className=ok?'ok':'ko';out.textContent=ok?'Bonne réponse !':'Réécoute et réessaie.';if(ok)pop('👂 Bravo')}));app.appendChild(out);btn('Autres écoutes',audio)}
+function weekly(){const n=(new Date().getDay()+6)%7,d=span(n,0),days=d.filter(x=>x.n).length,ok=d.reduce((t,x)=>t+x.ok,0),big=d.some(x=>x.ok>=20),id=plus(-n);
+if(days>=4&&ok>=80&&big&&S.week!==id){S.week=id;S.xp+=200;save();pop('+200 XP')}
+return `<div class="card"><b>Défi de la semaine · +200 XP</b><br>${days>=4?'✅':'⬜'} 4 jours actifs (${Math.min(days,4)}/4)<br>${ok>=80?'✅':'⬜'} 80 bonnes réponses (${Math.min(ok,80)}/80)<br>${big?'✅':'⬜'} 20 bonnes réponses en un jour</div>`}
+function express(){const min=S.dur||10,done=L.filter((l,k)=>S.les[k]!=null).flatMap(l=>l.w),pool=done.length?done:L[START[Math.floor(dv()/3)]].w;
+const words=[...new Set([...shuffle(due()),...shuffle(pool),...shuffle(ALL.filter(w=>pool.includes(w)))])];
+const steps=Array.from({length:min*5},(_,i)=>({t:['qcm','ear','write'][i%3],w:words[i%words.length]}));
+const end=Date.now()+min*60000,label=()=>`⏱ ${Math.max(0,Math.ceil((end-Date.now())/60000))} min restantes`;label.over=()=>Date.now()>end;
+run(steps,ALL,label,(sc,m)=>{today().play=1;save();result('Séance terminée',`Merci pour cette séance.${list(m)}`);btn('Accueil',home,'main')});
+btn('Terminer la séance',home)}
+
 function mic(){view(`<h1>Test du micro</h1><button onclick="home()">Retour</button><div class="card">Dis : <b>Hello, nice to meet you</b></div>`);
 btn('Écouter le modèle',()=>say('Hello, nice to meet you'));
 const R=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -423,6 +455,8 @@ $('a').value=S.accent;$('t').value=S.theme;
 app.insertAdjacentHTML('beforeend',`<div class="card"><label>Mon personnage<select id="g"><option value="f">Féminin</option><option value="m">Masculin</option></select></label><div class="avs">${SETS[S.g||'m'].map(n=>`<button data-n="${n}" class="${n===avatar(S)?'sel':''}"><img alt="Personnage" src="${IMG[n]}"></button>`).join('')}</div></div>`);
 $('g').value=S.g||'m';$('g').onchange=()=>{S.g=$('g').value;S.av=null;save();profile()};
 app.querySelectorAll('.avs button').forEach(b=>b.onclick=()=>{S.av=Number(b.dataset.n);save();profile()});
+app.insertAdjacentHTML('beforeend',`<label>Durée de la séance express<select id="du">${[5,10,15,20,30,45].map(n=>`<option value="${n}">${n} minutes</option>`).join('')}</select></label>`);$('du').value=S.dur||10;
+$('du').onchange=()=>{S.dur=Number($('du').value);save()};
 btn('Enregistrer les réglages',()=>{S.name=$('n').value.trim();S.accent=$('a').value;S.theme=$('t').value;save();theme();home()},'main');
 btn(`Boss surprise : ${S.bossOn===false?'désactivé':'activé'}`,()=>{S.bossOn=S.bossOn===false;S.bossReady=false;save();profile()});
 if(S.placed)btn('🎯 Refaire le test de placement',()=>{S.pt={};placement()});else btn('Retour au test de placement',placement,'main');app.insertAdjacentHTML('beforeend',`<p>Version ${VER}</p>`);
