@@ -45,7 +45,7 @@ h2{font-size:19px;margin:20px 0 6px;font-style:italic;text-shadow:2px 2px 0 rgba
 @media(prefers-reduced-motion:reduce){.petal{display:none}.bob,.jump{animation:none!important}.bit{display:none}.pop,.shake{animation-duration:.01s}.pop{animation:none}}
 </style></head><body>
 <main id="app"></main>
-<nav><button onclick="home()">🏠 Accueil</button><button onclick="review()">📚 Réviser</button><button onclick="ranked()">⚔️ Classé</button><button onclick="jobs()">💼 Métiers</button><button onclick="talks()">💬 Parler</button><button onclick="exam()">🏆 Montée</button><button onclick="collection()">🎖 Collection</button><button onclick="mic()">🎤 Micro</button><button onclick="profile()">👤 Profil</button></nav>
+<nav><button onclick="home()">🏠 Accueil</button><button onclick="review()">📚 Réviser</button><button onclick="ranked()">⚔️ Classé</button><button onclick="jobs()">💼 Métiers</button><button onclick="talks()">💬 Parler</button><button onclick="exam()">🏆 Montée</button><button onclick="stats()">📊 Stats</button><button onclick="collection()">🎖 Collection</button><button onclick="mic()">🎤 Micro</button><button onclick="profile()">👤 Profil</button></nav>
 <script>
 const KEY='eq-v1',app=document.getElementById('app');
 const PK='eq-profiles';
@@ -164,7 +164,7 @@ Les idiomes|Leur sens ne se traduit pas mot à mot ; on les apprend en bloc.|It�
 L’inversion|Après not only ou hardly en tête, on inverse auxiliaire et sujet.|Not only ___ cheap, it is fast.|is it|it is|it does|Hardly ___ sat down when he called.|had I|I had|I have`.split('\n').map(x=>x.split('|'));
 const gapSteps=k=>{const g=G[k];return [2,6].map(i=>({t:'gap',w:[g[i].replace('___',g[i+1]),g[0]],q:g[i],o:g.slice(i+1,i+4)}))};
 
-const START=[0,8,16,19,22,25,28],VER=16;
+const START=[0,8,16,19,22,25,28],VER=17;
 const rankOf=k=>START.findIndex(x=>k<x)-1;
 const isOpen=k=>{const r=Math.floor(dv()/3);return k===0||rankOf(k)<r||(rankOf(k)===r&&k===START[r])||S.les[k-1]>=70||S.les[k]!=null};
 const TESTS={write:['✍️ Test écrit','Traduire vers l’anglais'],ear:['👂 Test oral','Comprendre ce que tu entends'],say:['🎤 Test vocal','Dire en anglais à voix haute']};
@@ -206,7 +206,7 @@ function run(steps,pool,ranked,end){let i=0,pts=0,max=0,combo=0;const miss=[];
 const pts_=s=>s.t==='qcm'?1:s.t==='ear'?2:3;
 steps.forEach(s=>{if(s.t!=='see'&&s.t!=='say'&&s.t!=='rule')max+=pts_(s)});
 function next(){i++;if(ranked&&ranked.over&&ranked.over())i=steps.length;show()}
-function answer(ok,s){const w=s.w;s.ok=ok;react((ranked&&ranked.hit)?(ok?'sad':'happy'):(ok?'happy':'sad'));if(ranked&&ranked.hit){const q=app.querySelector('.buddy span');q.textContent=ok?'Aïe !':'Ha ha !'}if(ranked&&ranked.hit)ranked.hit(ok);const T=(ranked&&ranked.noTrack)||s.t==='gap';if(!T)track(w,ok);active();const d=today();
+function answer(ok,s){const w=s.w;s.ok=ok;record(s.t,ok);react((ranked&&ranked.hit)?(ok?'sad':'happy'):(ok?'happy':'sad'));if(ranked&&ranked.hit){const q=app.querySelector('.buddy span');q.textContent=ok?'Aïe !':'Ha ha !'}if(ranked&&ranked.hit)ranked.hit(ok);const T=(ranked&&ranked.noTrack)||s.t==='gap';if(!T)track(w,ok);active();const d=today();
 if(ok){pts+=pts_(s);S.xp+=10;d.good++;combo++;const bonus=combo%5===0?20:0;S.xp+=bonus;pop(bonus?`🔥 x${combo}  +${10+bonus} XP`:combo>1?`+10 XP  x${combo}`:'+10 XP')}else{combo=0;tone([220,165]);app.querySelector('.card').classList.add('shake');miss.push(w);if(!T)S.errors.push({en:w[0],fr:w[1],date:new Date().toISOString()})}save();
 app.querySelectorAll('button,input').forEach(e=>e.disabled=true);
 const p=document.createElement('p');p.className=ok?'ok':'ko';p.textContent=ok?'Correct':`Réponse : « ${w[0]} » = ${w[1]}`;app.appendChild(p);say(w[0]);btn('Continuer',next,'main')}
@@ -228,12 +228,12 @@ const fail=m=>{if(me!==r||done)return;got=true;clearTimeout(timer);out.textConte
 const timer=setTimeout(()=>{me.stop();setTimeout(()=>{if(!got)fail('Rien reçu. Réessaie ou passe.')},1500)},6000);
 r.onresult=e=>{if(me!==r||done)return;got=true;s.tried=true;clearTimeout(timer);const alts=[...e.results[0]].map(a=>a.transcript);
 const near=a=>{const got=n(a).split(' '),exp=n(w[0]).split(' ');return exp.filter(x=>got.includes(x)).length/exp.length>=.7};
-if(alts.some(a=>n(a)===n(w[0])||(T&&near(a)))){done=true;s.ok=true;mb.disabled=true;S.xp+=10;active();save();pop('🎤 +10 XP');out.className='ok';out.textContent='Compris ! +10 XP';skip.textContent='Continuer'}
+if(alts.some(a=>n(a)===n(w[0])||(T&&near(a)))){done=true;s.ok=true;mb.disabled=true;S.xp+=10;active();record('say',true);pop('🎤 +10 XP');out.className='ok';out.textContent='Compris ! +10 XP';skip.textContent='Continuer'}
 else{out.className='ko';out.textContent=`Compris : « ${alts[0]} ». ${++tries<3?'Réécoute et réessaie.':'Tu peux passer.'}`;if(tries>=3)mb.disabled=true}};
 r.onerror=e=>fail('Micro : '+e.error+'. Réessaie ou passe.');
 try{r.start()}catch(e){fail('Micro occupé, réessaie.')}},'main');
 app.appendChild(out);
-const skip=btn('Passer (sans micro)',()=>{done=true;if(r)r.abort();next()})}
+const skip=btn('Passer (sans micro)',()=>{if(!done&&s.tried)record('say',false);done=true;if(r)r.abort();next()})}
 if(t==='rule'){card(`<b>📘 ${G[s.k][0]}</b><br>${G[s.k][1]}`);btn('J’ai compris',next,'main')}
 if(t==='gap'){card(`Complète :<br><b>${s.q}</b>`);shuffle(s.o).forEach(o=>btn(o,()=>answer(o===s.o[0],s)))}
 if(t==='see'){card(`<h1>${w[0]}</h1>${w[1]}`);btn('Écouter',()=>say(w[0]));btn('Écouter lentement',()=>say(w[0],.55));btn('Continuer',next,'main')}
@@ -366,6 +366,27 @@ const id='p'+Date.now();DB.list[id]=p;use(id)}catch(e){pop('Fichier non valide')
 function backup(){const name='english-quest-sauvegarde.json',txt=JSON.stringify(S);
 try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}}catch(e){}
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;a.click()}
+
+const SKILL={qcm:'Vocabulaire',ear:'Écoute',write:'Écrit',say:'Oral',gap:'Grammaire'};
+function record(type,ok){S.sk=S.sk||{};S.hist=S.hist||{};const k=S.sk[type]=S.sk[type]||{ok:0,n:0},d=S.hist[dayStr()]=S.hist[dayStr()]||{ok:0,n:0,elo:0};k.n++;d.n++;if(ok){k.ok++;d.ok++}d.elo=S.elo;save()}
+setInterval(()=>{if(!document.hidden){S.sec=(S.sec||0)+30;save()}},30000);
+const span=(from,to)=>{const a=[];for(let i=from;i>=to;i--){const k=plus(-i),d=(S.hist||{})[k];a.push({day:k.slice(8),n:d?d.n:0,ok:d?d.ok:0,elo:d?d.elo:null})}return a};
+const rate=a=>{const n=a.reduce((t,d)=>t+d.n,0);return n?Math.round(a.reduce((t,d)=>t+d.ok,0)/n*100):null};
+function chart(vals,labels){const m=Math.max(1,...vals);return `<svg viewBox="0 0 280 110" width="100%">${vals.map((v,i)=>`<rect x="${i*40+8}" y="${90-v/m*75}" width="24" height="${v/m*75+1}" rx="4" fill="var(--ac)"/><text x="${i*40+20}" y="${85-v/m*75}" font-size="10" text-anchor="middle" fill="currentColor">${v||''}</text><text x="${i*40+20}" y="104" font-size="10" text-anchor="middle" fill="currentColor">${labels[i]}</text>`).join('')}</svg>`}
+function stats(){const week=span(6,0),prev=span(13,7),sk=Object.entries(S.sk||{}).map(([k,v])=>({k,n:v.n,p:Math.round(v.ok/v.n*100)}));
+const weak=sk.filter(x=>x.n>=5).sort((a,b)=>a.p-b.p)[0],r=rate(week),p=rate(prev),todo=due().length;
+let tip,label,go;
+if(todo>=5){tip=`${todo} mots t’attendent en révision. C’est la priorité du jour.`;label='Réviser';go=review}
+else if(!weak){tip='Fais quelques exercices et je repérerai ton point faible.';label='Voir les leçons';go=home}
+else{tip=`Ton point le plus fragile : ${SKILL[weak.k].toLowerCase()} (${weak.p} % de réussite). `+({say:'Fais une conversation à voix haute.',gap:'Relis les fiches en refaisant une leçon.',ear:'Refais une leçon en écoutant à vitesse lente.',write:'Lance une révision écrite.',qcm:'Refais ta dernière leçon.'})[weak.k];
+label=weak.k==='say'?'Parler':weak.k==='write'?'Réviser':'Voir les leçons';go=weak.k==='say'?talks:weak.k==='write'?review:home}
+const min=Math.round((S.sec||0)/60),mast=Object.values(S.rev).filter(x=>x.m).length;
+view(`<h1>Statistiques</h1>${buddy('nova',tip)}`);btn(label,go,'main');
+app.insertAdjacentHTML('beforeend',`<div class="card"><b>Bilan sur 7 jours</b><br>${week.reduce((t,d)=>t+d.n,0)} réponses · ${r==null?'pas encore de données':r+' % de réussite'}${p!=null&&r!=null?` (semaine d’avant : ${p} %)`:''}<br>${week.filter(d=>d.n).length} jour(s) actif(s)</div>
+<div class="card"><b>Réponses par jour</b>${chart(week.map(d=>d.n),week.map(d=>d.day))}</div>
+<div class="card"><b>ELO en fin de journée</b>${chart(week.map(d=>d.elo||0),week.map(d=>d.day))}</div>
+<div class="card"><b>Par compétence</b>${sk.length?sk.map(x=>`<br>${SKILL[x.k]} : ${x.p} %<progress max="100" value="${x.p}"></progress>`).join(''):'<br>Pas encore de données.'}</div>
+<div class="card">${dname(dv())} · ${S.elo} ELO · ${S.xp} XP<br>${mast} mot(s) maîtrisé(s) · ${min} min dans l’application</div>`)}
 
 function mic(){view(`<h1>Test du micro</h1><button onclick="home()">Retour</button><div class="card">Dis : <b>Hello, nice to meet you</b></div>`);
 btn('Écouter le modèle',()=>say('Hello, nice to meet you'));
