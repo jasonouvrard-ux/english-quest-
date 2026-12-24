@@ -45,7 +45,7 @@ h2{font-size:19px;margin:20px 0 6px;font-style:italic;text-shadow:2px 2px 0 rgba
 @media(prefers-reduced-motion:reduce){.petal{display:none}.bob,.jump{animation:none!important}.bit{display:none}.pop,.shake{animation-duration:.01s}.pop{animation:none}}
 </style></head><body>
 <main id="app"></main>
-<nav><button onclick="home()">🏠 Accueil</button><button onclick="review()">📚 Réviser</button><button onclick="ranked()">⚔️ Classé</button><button onclick="talks()">💬 Parler</button><button onclick="exam()">🏆 Montée</button><button onclick="mic()">🎤 Micro</button><button onclick="profile()">👤 Profil</button></nav>
+<nav><button onclick="home()">🏠 Accueil</button><button onclick="review()">📚 Réviser</button><button onclick="ranked()">⚔️ Classé</button><button onclick="jobs()">💼 Métiers</button><button onclick="talks()">💬 Parler</button><button onclick="exam()">🏆 Montée</button><button onclick="mic()">🎤 Micro</button><button onclick="profile()">👤 Profil</button></nav>
 <script>
 const KEY='eq-v1',app=document.getElementById('app');
 const PK='eq-profiles';
@@ -164,7 +164,7 @@ Les idiomes|Leur sens ne se traduit pas mot à mot ; on les apprend en bloc.|It�
 L’inversion|Après not only ou hardly en tête, on inverse auxiliaire et sujet.|Not only ___ cheap, it is fast.|is it|it is|it does|Hardly ___ sat down when he called.|had I|I had|I have`.split('\n').map(x=>x.split('|'));
 const gapSteps=k=>{const g=G[k];return [2,6].map(i=>({t:'gap',w:[g[i].replace('___',g[i+1]),g[0]],q:g[i],o:g.slice(i+1,i+4)}))};
 
-const START=[0,8,16,19,22,25,28],VER=14;
+const START=[0,8,16,19,22,25,28],VER=15;
 const rankOf=k=>START.findIndex(x=>k<x)-1;
 const isOpen=k=>{const r=Math.floor(dv()/3);return k===0||rankOf(k)<r||(rankOf(k)===r&&k===START[r])||S.les[k-1]>=70||S.les[k]!=null};
 const TESTS={write:['✍️ Test écrit','Traduire vers l’anglais'],ear:['👂 Test oral','Comprendre ce que tu entends'],say:['🎤 Test vocal','Dire en anglais à voix haute']};
@@ -304,7 +304,7 @@ function talk(k){const[title,turns]=C[k];let i=0,good=0;const notes=[];
 function show(){if(i>=turns.length){S.talk=S.talk||{};S.talk[k]=Math.max(S.talk[k]||0,good);S.xp+=30;today().play=1;active();save();
 result('Bilan',`${good} réponses réussies du premier coup sur ${turns.length}<br>+30 XP${notes.length?'<br><br>À retenir :<br>'+notes.join('<br>'):''}`);if(good>=4)party();btn('Autre conversation',talks,'main');return}
 const[line,fr,goal,model,keys,w1,w2]=turns[i];let done=false,first=true,r;
-view(`<h1>${title}</h1><progress max="5" value="${i}"></progress>${buddy(['marco','sam','kira'][k],'Listen…')}<div class="card"><b>${line}</b></div><div class="card">🎯 ${goal}</div>`);
+view(`<h1>${title}</h1><progress max="5" value="${i}"></progress>${buddy(['marco','sam','kira'][k%3],'Listen…')}<div class="card"><b>${line}</b></div><div class="card">🎯 ${goal}</div>`);
 const card=app.querySelector('.card'),out=document.createElement('p');
 const miss=()=>{first=false;react('sad');tone([220,165]);const t=`${goal} → « ${model} »`;if(!notes.includes(t))notes.push(t)};
 function win(){if(done)return;done=true;react('happy');if(r)r.abort();if(first){good++;S.xp+=10;pop('+10 XP')}active();save();
@@ -321,6 +321,37 @@ r.onerror=e=>{got=true;clearTimeout(timer);out.textContent='Micro : '+e.error};t
 shuffle([model,w1,w2]).forEach(o=>{const b=btn(o,()=>{if(o===model)win();else{miss();b.disabled=true;out.className='ko';out.textContent='Pas tout à fait, essaie une autre.'}})});
 app.appendChild(out);say(line)}
 show()}
+
+const M=[
+['🤝 Commun à tous les métiers','I work as a driver=Je travaille comme chauffeur|I am new here=Je suis nouveau ici|Who is in charge?=Qui est responsable ?|Could you explain, please?=Pourriez-vous expliquer ?|I will take care of it=Je m’en occupe|a deadline=une échéance|a team=une équipe|a task=une tâche'],
+['🛍 Commerce et vente','May I help you?=Puis-je vous aider ?|a customer=un client|a receipt=un ticket de caisse|a refund=un remboursement|It is on sale=C’est en solde|We are out of stock=Nous sommes en rupture de stock|cash or card?=espèces ou carte ?|a discount=une remise'],
+['🍽 Restauration et hôtellerie','Do you have a booking?=Avez-vous une réservation ?|Follow me, please=Suivez-moi, s’il vous plaît|Enjoy your meal=Bon appétit|the kitchen=la cuisine|a waiter=un serveur|Any allergies?=Des allergies ?|the check-out=le départ de l’hôtel|a key card=une carte de chambre'],
+['🏗 BTP et artisanat','a building site=un chantier|a quote=un devis|a hammer=un marteau|a ladder=une échelle|a drill=une perceuse|Wear your helmet=Mets ton casque|We start on Monday=Nous commençons lundi|The work is finished=Les travaux sont terminés'],
+['💻 Bureau et informatique','an attachment=une pièce jointe|a password=un mot de passe|a screen=un écran|a keyboard=un clavier|to log in=se connecter|to save a file=enregistrer un fichier|The computer crashed=L’ordinateur a planté|Please find attached=Veuillez trouver ci-joint'],
+['🩺 Santé et aide à la personne','Where does it hurt?=Où avez-vous mal ?|a nurse=une infirmière|a prescription=une ordonnance|an appointment=un rendez-vous|Take a seat=Asseyez-vous|Call an ambulance=Appelez une ambulance|medicine=des médicaments|How do you feel?=Comment vous sentez-vous ?'],
+['🚚 Transport et logistique','a warehouse=un entrepôt|a forklift=un chariot élévateur|a loading dock=un quai de chargement|a delivery note=un bon de livraison|Please sign here=Signez ici, s’il vous plaît|The truck is late=Le camion est en retard|a shipment=une expédition|fragile goods=des marchandises fragiles'],
+['🚀 Entrepreneuriat','a business=une entreprise|an invoice=une facture|a budget=un budget|turnover=le chiffre d’affaires|a supplier=un fournisseur|a contract=un contrat|to hire=embaucher|We offer a service=Nous proposons un service'],
+['🎤 Entretiens et réunions','Tell me about yourself=Parlez-moi de vous|my strengths=mes points forts|I am a fast learner=J’apprends vite|I have five years of experience=J’ai cinq ans d’expérience|Let us get started=Commençons|Any questions?=Des questions ?|to sum up=pour résumer|the salary=le salaire']
+].map(([t,s])=>({t,w:s.split('|').map(x=>x.split('='))}));
+M.flatMap(m=>m.w).forEach(w=>{if(!ALL.some(a=>a[0]===w[0]))ALL.push(w)});
+function jobs(){S.job=S.job||{};view('<h1>Métiers</h1><p>Choisis ton secteur. Tout est ouvert, quel que soit ton rang.</p>');
+M.forEach((m,k)=>btn(m.t+(S.job[k]!=null?` · ${S.job[k]} %`:''),()=>job(k),k?'':'main'))}
+function job(k){const W=M[k].w,pick=n=>shuffle(W).slice(0,n);
+run([...W.map(w=>({t:'see',w})),...pick(5).map(w=>({t:'qcm',w})),...pick(3).map(w=>({t:'ear',w})),...pick(3).map(w=>({t:'write',w})),...pick(3).map(w=>({t:'say',w}))],W,false,(sc,m)=>{
+const pc=Math.round(sc*100);S.job[k]=Math.max(S.job[k]||0,pc);S.xp+=50;today().les=1;save();
+result(M[k].t,`Score : ${pc} %<br>Bonus : +50 XP${list(m)}`);if(pc>=70)party();btn('Autres métiers',jobs,'main');btn('Accueil',home)})}
+C.push(['💼 Entretien d’embauche',[
+['Hello, please take a seat.','Bonjour, asseyez-vous.','Remercie.','Thank you very much','thank|thanks','I thank to you','Please you'],
+['Tell me about yourself.','Parlez-moi de vous.','Dis que tu as cinq ans d’expérience.','I have five years of experience','experience','I am five years of experience','I have experience since five'],
+['What are your strengths?','Quels sont vos points forts ?','Dis que tu apprends vite.','I am a fast learner','learner|learn|quickly','I learn me fast','I am fast to learning'],
+['When can you start?','Quand pouvez-vous commencer ?','Dis lundi prochain.','I can start next Monday','monday','I can to start Monday next','I start the Monday who comes'],
+['Do you have any questions?','Avez-vous des questions ?','Demande les horaires.','What are the working hours?','hours|schedule','Which are the hour of work?','How is the hours?']]],
+['📞 Appel d’un client',[
+['Hello, I am calling about my order.','Bonjour, j’appelle au sujet de ma commande.','Demande son nom.','May I have your name, please?','name','How do you call?','What is you name?'],
+['It is Mr Brown.','C’est M. Brown.','Demande-lui de patienter.','Hold on a moment, please','moment|hold|wait','Attend a moment','Stay at the line waiting you'],
+['Where is my delivery?','Où est ma livraison ?','Dis qu’elle est en retard.','I am sorry, it is late','late|delayed','She is in retard','It has lateness'],
+['When will it arrive?','Quand arrivera-t-elle ?','Dis demain matin.','It will arrive tomorrow morning','tomorrow','It arrives the morning of tomorrow','It will arrived tomorrow'],
+['Okay, thank you.','D’accord, merci.','Souhaite-lui une bonne journée.','You are welcome, have a nice day','day|welcome','Have a good journey','Make a nice day']]]);
 
 function mic(){view(`<h1>Test du micro</h1><button onclick="home()">Retour</button><div class="card">Dis : <b>Hello, nice to meet you</b></div>`);
 btn('Écouter le modèle',()=>say('Hello, nice to meet you'));
