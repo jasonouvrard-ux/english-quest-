@@ -1,0 +1,29 @@
+ENGLISH QUEST — V33 : IMMERSION RPG + GUIDE NOVA
+Base : dépôt public jasonouvrard-ux/english-quest-, branche main, commit fd543ea (V27).
+
+INSTALLATION / MISE À JOUR
+1. Avant la mise à jour, dans l'application existante, ouvrir Moi > Profil et réglages > Exporter la sauvegarde de ce profil. Faire de même pour chaque profil important.
+2. Décompresser cette archive.
+3. Dans le dépôt GitHub existant, branche main, utiliser Add file > Upload files.
+4. Déposer les huit fichiers applicatifs à la racine du dépôt : index.html, rpg.js, rpg.css, territoires.webp, artefacts.webp, sw.js, manifest.webmanifest et icon.png. Ne pas supprimer les autres fichiers existants. Ne pas téléverser ce fichier LISEZ-MOI ni le rapport de vérification.
+5. Valider le commit. Attendre la mise à jour GitHub Pages, puis rouvrir l'adresse identique : https://jasonouvrard-ux.github.io/english-quest-/
+6. Vérifier la mention Version 33 dans les réglages/accueil, le profil existant et ses résultats. Si une ancienne version est encore affichée, fermer puis rouvrir l'application après le déploiement. Ne pas effacer les données du site/navigateur pour forcer la mise à jour.
+7. Si besoin, restaurer la sauvegarde via Moi > Profil et réglages.
+
+NOUVEAUTÉS
+- Palette navy/violet, thèmes clair et sombre, 6 territoires originaux illustrés, carte de missions et rangs.
+- Nova : démarrage guidé facultatif par profil (création du profil, règles du jeu, placement, première mission, fin du guide).
+- Le tutoriel peut être désactivé à tout moment. Dans Moi > Profil et réglages, on peut réactiver le guide et revoir les explications.
+- Progression de chaque domaine sur données réellement enregistrées, 7 catégories. La lecture de phrases et la conjugaison sont mesurées à partir de nouveaux types annotés de la V33 lorsqu'une mesure précédente n'est pas disponible.
+- Arène avec écran de préparation et bilan ELO réel, boss avec barre de PV et revanche sans perte ELO. Première défaite du boss limitée à 5 ELO au lieu de 15.
+- 13 artefacts illustrés et filtrables, boutique et inventaire, six nouveaux cosmétiques achetables avec les Éclats existants.
+- Réduction des animations : option par profil et respect de la préférence système.
+- Cache hors ligne des fichiers de la V33, sans effacement du localStorage.
+
+DONNÉES ET COMPATIBILITÉ
+Les clés eq-v1 et eq-profiles et les profils V27 ont été conservés. Les champs guide, reduceMotion, rpgSkills et les cosmétiques sont des ajouts facultatifs. Les banques de leçons, dialogues, jobs, règles, audio et moteur de voix proviennent du code d'origine. Le seul changement de pénalité est celui du boss décrit ci-dessus.
+Pour conserver les données, mettre à jour le site à la même adresse et dans le même environnement de navigateur. Les sauvegardes JSON existantes restent la meilleure précaution.
+
+VALIDATION
+Tests JavaScript locaux via DOM simulé : guide, reprise de profil V27, 28 leçons, 6 territoires, 7 compétences, artefacts, achats et inventaire, animations, retour classé, boss et revanche, routes historiques, correction effective de questions.
+La navigation en navigateur complet et le matériel iPhone ne sont pas validés ici : le binaire Chromium local était absent et l'aperçu local inaccessible au navigateur distant. Il faut vérifier visuellement sur iPhone, tester le micro, l'écoute réelle, le mode hors connexion, le parcours de placement complet, l'export/restauration effectifs et les interactions tactiles. La V33 n'a pas été publiée sur GitHub.

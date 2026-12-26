@@ -71,7 +71,7 @@ progress::-webkit-progress-bar{background:rgba(127,127,160,.3)}progress::-webkit
 nav{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));padding:6px;border-radius:24px;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:500px;margin:auto}
 nav button{border-radius:18px;font-weight:700;margin:0}nav button.on{background:linear-gradient(135deg,var(--ac),#e6489b)}
 @media(prefers-reduced-motion:reduce){#app>*{animation:none}}
-</style></head><body>
+</style><link rel="stylesheet" href="rpg.css"></head><body>
 <main id="app"></main>
 <nav><button onclick="home()"><span>🏠</span>Accueil</button><button onclick="learn()"><span>📖</span>Apprendre</button><button onclick="play_()"><span>⚔️</span>Jouer</button><button onclick="revise()"><span>📚</span>Réviser</button><button onclick="me()"><span>👤</span>Moi</button></nav>
 <script>
@@ -121,7 +121,7 @@ const dname=d=>RANKS[Math.floor(d/3)]+' '+ROM[d%3];
 const cap=()=>100*(dv()+1)-1;
 const current=()=>Math.max(-1,...Object.keys(S.les).map(Number));
 const sample=(a,n)=>shuffle(a).slice(0,n);
-function exam(){if(!gate())return;const c=current(),d=dv();
+function exam(){if(!gate())return;const c=current(),d=dv();if(d>=17){result("Rang final","Tu as atteint la dernière division.");btn("Accueil",home,"main");return}
 if(c<START[Math.floor(d/3)]){result('Test de montée','Termine d’abord une leçon de ton rang.');btn('Accueil',home,'main');return}
 const past=sample([1,2,3,4].map(n=>c-n).filter(k=>k>=0),2).sort((a,b)=>a-b);
 result(`Test ${dname(d)} → ${dname(d+1)}`,`Au programme : « ${L[c].t} »${past.length?' et '+past.map(k=>'« '+L[k].t+' »').join(', '):''}.<br><br>${S.elo>=cap()?'✅':'⬜'} ${cap()} ELO requis (tu as ${S.elo}, gagne-les en mode Classé).<br>Réussite : 75 % au total, 60 % à l’écrit, à l’écoute et à l’oral.`);
@@ -190,9 +190,9 @@ Les connecteurs|Although + phrase ; despite + nom ou -ing.|___ it was late, we s
 Les regrets|Should have + participe : j’aurais dû.|I should have ___.|known|knew|know|If I had studied, I would have ___.|passed|pass|passing
 Les idiomes|Leur sens ne se traduit pas mot à mot ; on les apprend en bloc.|It’s a piece of ___.|cake|bread|pie|Let’s call it a ___.|day|night|time
 L’inversion|Après not only ou hardly en tête, on inverse auxiliaire et sujet.|Not only ___ cheap, it is fast.|is it|it is|it does|Hardly ___ sat down when he called.|had I|I had|I have`.split('\n').map(x=>x.split('|'));
-const gapSteps=k=>{const g=G[k];return [2,6].map(i=>({t:'gap',w:[g[i].replace('___',g[i+1]),g[0]],q:g[i],o:g.slice(i+1,i+4)}))};
+const gapSteps=k=>{const g=G[k];return [2,6].map(i=>({t:'gap',w:[g[i].replace('___',g[i+1]),g[0]],q:g[i],o:g.slice(i+1,i+4),conj:([1,6,12,13,17,20,21,25].includes(k)||k===0&&i===6||k===2&&i===2||k===10&&i===6||k===14&&i===6||k===16&&i===6||k===22&&i===2||k===27&&i===6)}))};
 
-const START=[0,8,16,19,22,25,28],VER=27;
+const START=[0,8,16,19,22,25,28],VER=33;
 const rankOf=k=>START.findIndex(x=>k<x)-1;
 const isOpen=k=>{const r=Math.floor(dv()/3);return k===0||rankOf(k)<r||(rankOf(k)===r&&k===START[r])||S.les[k-1]>=70||S.les[k]!=null};
 const TESTS={write:['✍️ Test écrit','Traduire vers l’anglais'],ear:['👂 Test oral','Comprendre ce que tu entends'],say:['🎤 Test vocal','Dire en anglais à voix haute']};
@@ -254,13 +254,13 @@ function run(steps,pool,ranked,end){let i=0,pts=0,max=0,combo=0;const miss=[];
 const pts_=s=>s.t==='qcm'?1:s.t==='ear'?2:3;
 steps.forEach(s=>{if(s.t!=='see'&&s.t!=='say'&&s.t!=='rule')max+=pts_(s)});
 function next(){i++;if(ranked&&ranked.over&&ranked.over())i=steps.length;show()}
-function answer(ok,s){const w=s.w;s.ok=ok;record(s.t,ok);react((ranked&&ranked.hit)?(ok?'sad':'happy'):(ok?'happy':'sad'));if(ranked&&ranked.hit){const q=app.querySelector('.buddy span');q.textContent=ok?'Aïe !':'Ha ha !'}if(ranked&&ranked.hit)ranked.hit(ok);const T=(ranked&&ranked.noTrack)||s.t==='gap'||s.t==='match';if(!T&&!s.aided)track(w,ok);wallet();if(ok){S.coins+=2;if(S.boost>0){S.boost--;S.xp+=10}}active();const d=today();
+function answer(ok,s){const w=s.w;s.ok=ok;record(s.t,ok);rpgRecordStep(s,ok);react((ranked&&ranked.hit)?(ok?'sad':'happy'):(ok?'happy':'sad'));if(ranked&&ranked.hit){const q=app.querySelector('.buddy span');q.textContent=ok?'Aïe !':'Ha ha !'}if(ranked&&ranked.hit)ranked.hit(ok);else rpgFeedback(s,ok);const T=(ranked&&ranked.noTrack)||s.t==='gap'||s.t==='match';if(!T&&!s.aided)track(w,ok);wallet();if(ok){S.coins+=2;if(S.boost>0){S.boost--;S.xp+=10}}active();const d=today();
 if(ok){pts+=pts_(s);S.xp+=10;d.good++;combo++;const bonus=combo%5===0?20:0;S.xp+=bonus;pop(bonus?`🔥 x${combo}  +${10+bonus} XP`:combo>1?`+10 XP  x${combo}`:'+10 XP')}else{combo=0;tone([220,165]);app.querySelector('.card').classList.add('shake');miss.push(w);if(!T)S.errors.push({cat:s.t,en:w[0],fr:w[1],date:new Date().toISOString()})}save();
 app.querySelectorAll('button,input').forEach(e=>e.disabled=true);
 const p=document.createElement('p');p.className=ok?'ok':'ko';p.textContent=ok?'Correct':`Réponse : « ${w[0]} » = ${w[1]}`;app.appendChild(p);say(w[0]);btn('Continuer',next,'main')}
 function show(){
 if(i>=steps.length){end(max?pts/max:0,miss);return}
-const s=steps[i],{t,w}=s;view(`<progress max="${steps.length}" value="${i}"></progress>${ranked?`<p>${ranked===true?'Partie classée':ranked()}</p>`:''}`);
+const s=steps[i],{t,w}=s;view(`<progress max="${steps.length}" value="${i}"></progress>${ranked?`<div>${ranked===true?'Partie classée':ranked()}</div>`:''}`);
 const card=h=>app.insertAdjacentHTML('beforeend',`<div class="card">${h}</div>`);
 app.insertAdjacentHTML('beforeend',ranked&&ranked.hit?buddy('boss','Tu ne passeras pas !'):buddy('nova',t==='see'?'Un nouveau mot !':t==='say'?'À toi de parler.':'À toi de jouer.'));
 if(t==='say'){const T=ranked&&ranked.noTrack;card(T?`Dis en anglais :<h1>${w[1]}</h1>`:`Dis à voix haute :<h1>${w[0]}</h1>${w[1]}`);
@@ -559,7 +559,7 @@ function profile(){view(`<h1>Profils</h1>`);
 Object.entries(DB.list).forEach(([id,p])=>btn(`${id===DB.cur?'✅ ':''}${p.name||'Joueur'} · ${p.elo||0} ELO · ${p.xp} XP`,()=>use(id)));
 app.insertAdjacentHTML('beforeend',`<div class="card"><label>Nouveau profil<input id="new" placeholder="Prénom"></label><label>Personnage<select id="ng"><option value="f">Féminin</option><option value="m">Masculin</option></select></label></div>`);
 const $=id=>document.getElementById(id);
-btn('Créer ce profil',()=>{const name=$('new').value.trim();if(!name){$('new').focus();return}const id='p'+Date.now();DB.list[id]=DEF(name);DB.list[id].g=$('ng').value;use(id);placement()});
+btn('Créer ce profil',()=>{const name=$('new').value.trim();if(!name){$('new').focus();return}const id='p'+Date.now();DB.list[id]=DEF(name);DB.list[id].g=$('ng').value;DB.list[id].guide={enabled:true,profileReady:true};use(id);rpgGuideIntro()});
 app.insertAdjacentHTML('beforeend',`<h1>Profil actif</h1>
 <label>Prénom<input id="n" value="${esc(S.name)}"></label>
 <label>Accent<select id="a"><option value="en-GB">Britannique</option><option value="en-US">Américain</option></select></label>
@@ -578,6 +578,8 @@ btn('Exporter la sauvegarde de ce profil',backup);
 app.insertAdjacentHTML('beforeend','<div class="card"><label>Restaurer une sauvegarde<input type="file" id="imp" accept=".json,application/json"></label></div>');
 $('imp').onchange=e=>{if(e.target.files[0])restore(e.target.files[0])};
 if(Object.keys(DB.list).length>1){let sure=false;const del=btn('Supprimer ce profil',()=>{if(!sure){sure=true;del.textContent='Toucher encore pour supprimer définitivement';return}delete DB.list[DB.cur];use(Object.keys(DB.list)[0])})}}
-theme();home();petals();
+</script>
+<script src="rpg.js"></script>
+<script>theme();home();petals();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>

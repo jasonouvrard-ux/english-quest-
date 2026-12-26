@@ -1,0 +1,19 @@
+PASS onboarding profile, placement, first mission, completion and persistent opt-out
+PASS V27 profile data preserved; existing users not forced through onboarding
+PASS six illustrated territories + all 28 existing lesson entries
+PASS actual lesson rule and audio controls
+PASS real skill aggregation and new evidence
+PASS 13 artefacts, filters and details
+PASS existing wallet and new cosmetic purchase/equip/inventory
+PASS reduced motion option
+PASS ranked preparation, 15 questions, real scoring callback and cap
+PASS boss HP, life tracking, 5-ELO max loss and free retry
+PASS existing conversation, jobs, audio, mic entry, revisions, notebook, cards and stats routes
+PASS profile switching and light theme
+ALL JS LOGIC CHECKS PASSED (mock DOM / simulated responses, no real device)
+PASS actual exercise answer handler, contextual feedback and skill evidence
+
+Contrôles syntaxiques JavaScript : réussis (script principal, extension et service worker).
+Références de fichiers HTML : présentes.
+Clés locales eq-v1 et eq-profiles : inchangées.
+Limites : tests exécutés avec un DOM simulé et des réponses de test ; aucun test matériel iOS, sonore ou vocal, et aucun rendu complet dans un navigateur. Aucune publication GitHub effectuée.
