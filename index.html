@@ -23,8 +23,8 @@ button.main{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:7
 progress{width:100%;accent-color:var(--ac)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);display:flex;gap:4px;padding:4px 8px env(safe-area-inset-bottom)}
 audio{width:100%}
-nav{overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
-nav button{flex:0 0 28%;scroll-snap-align:start;white-space:nowrap;font-size:15px;padding:6px}
+nav button{flex:1;min-width:0;font-size:12px;padding:4px 0;border:0;background:none;line-height:1.3}nav span{display:block;font-size:22px}nav button.on{background:var(--ac);color:#fff}
+.tile{text-align:left;font-weight:700;padding:14px}.tile small{display:block;font-weight:400;opacity:.8}
 html{background:var(--bg)}body{background:transparent;position:relative}
 body::before{content:"";position:fixed;inset:0;z-index:-2;background:radial-gradient(rgba(124,92,255,.35) 1.3px,transparent 2px) 0 0/12px 12px,repeating-conic-gradient(from 0deg at 50% 22%,rgba(124,92,255,.17) 0 2.5deg,transparent 2.5deg 9deg),linear-gradient(rgba(255,92,160,.18),transparent 45%,rgba(124,92,255,.35))}
 body::after{content:"";position:fixed;left:0;right:0;bottom:56px;height:220px;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20400%20200%27%20preserveAspectRatio%3D%27xMidYMax%20slice%27%3E%3Ccircle%20cx%3D%27320%27%20cy%3D%2755%27%20r%3D%2738%27%20fill%3D%27%23ffd9a0%27%20opacity%3D%27.8%27/%3E%3Cpath%20d%3D%27M0%20200V140h30v-30h25v45h20V95h18l8-16%208%2016h16v70h30v-40h35v30h30V105h30v55h20v-35h40v45h25v-30h35v60z%27%20fill%3D%27%233a2a78%27%20opacity%3D%27.75%27/%3E%3Cg%20fill%3D%27%23e0435c%27%3E%3Cpath%20d%3D%27M135%20118q55%2012%20110%200l-3%2014q-52%209-104%200z%27/%3E%3Cpath%20d%3D%27M150%20142h80v8h-80zM157%20130h10v70h-10zM213%20130h10v70h-10z%27/%3E%3C/g%3E%3C/svg%3E") bottom/cover no-repeat}
@@ -48,7 +48,7 @@ h2{font-size:19px;margin:20px 0 6px;font-style:italic;text-shadow:2px 2px 0 rgba
 @media(prefers-reduced-motion:reduce){.petal{display:none}.bob,.jump{animation:none!important}.bit{display:none}.pop,.shake{animation-duration:.01s}.pop{animation:none}}
 </style></head><body>
 <main id="app"></main>
-<nav><button onclick="home()">🏠 Accueil</button><button onclick="review()">📚 Réviser</button><button onclick="ranked()">⚔️ Classé</button><button onclick="jobs()">💼 Métiers</button><button onclick="audio()">🎧 Écouter</button><button onclick="talks()">💬 Parler</button><button onclick="exam()">🏆 Montée</button><button onclick="shop()">🛒 Boutique</button><button onclick="stats()">📊 Stats</button><button onclick="collection()">🎖 Collection</button><button onclick="mic()">🎤 Micro</button><button onclick="profile()">👤 Profil</button></nav>
+<nav><button onclick="home()"><span>🏠</span>Accueil</button><button onclick="learn()"><span>📖</span>Apprendre</button><button onclick="play_()"><span>⚔️</span>Jouer</button><button onclick="revise()"><span>📚</span>Réviser</button><button onclick="me()"><span>👤</span>Moi</button></nav>
 <script>
 const KEY='eq-v1',app=document.getElementById('app');
 const PK='eq-profiles';
@@ -167,7 +167,7 @@ Les idiomes|Leur sens ne se traduit pas mot à mot ; on les apprend en bloc.|It�
 L’inversion|Après not only ou hardly en tête, on inverse auxiliaire et sujet.|Not only ___ cheap, it is fast.|is it|it is|it does|Hardly ___ sat down when he called.|had I|I had|I have`.split('\n').map(x=>x.split('|'));
 const gapSteps=k=>{const g=G[k];return [2,6].map(i=>({t:'gap',w:[g[i].replace('___',g[i+1]),g[0]],q:g[i],o:g.slice(i+1,i+4)}))};
 
-const START=[0,8,16,19,22,25,28],VER=22;
+const START=[0,8,16,19,22,25,28],VER=23;
 const rankOf=k=>START.findIndex(x=>k<x)-1;
 const isOpen=k=>{const r=Math.floor(dv()/3);return k===0||rankOf(k)<r||(rankOf(k)===r&&k===START[r])||S.les[k-1]>=70||S.les[k]!=null};
 const TESTS={write:['✍️ Test écrit','Traduire vers l’anglais'],ear:['👂 Test oral','Comprendre ce que tu entends'],say:['🎤 Test vocal','Dire en anglais à voix haute']};
@@ -200,15 +200,29 @@ function track(w,ok){let r=S.rev[w[0]];const fresh=!r;if(fresh)r=S.rev[w[0]]={st
 if(!ok){r.step=0;r.due=plus(1);r.err=(r.err||0)+1}
 else if(!fresh&&(!r.due||r.due<=dayStr())&&!r.m){r.step++;if(r.step>=4){r.m=1;S.elo=Math.min(cap(),S.elo+3)}else r.due=plus([1,3,7,21][r.step])}}
 const shuffle=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
-function home(){if(!S.placed){placement();return}reward();const d=today(),div=ROM[dv()%3];
-view(`<h1>Salut ${esc(S.name||'joueur')}</h1>
-<div class="card"><div class="hex">${RANKS[Math.floor(dv()/3)].toUpperCase()}<br>${div}</div><p style="text-align:center">${S.elo} ELO · ${S.xp} XP · 💠 ${Number(S.coins)} · série : ${S.last>=plus(-1)?S.streak:0} j</p><progress max="100" value="${S.elo%100}"></progress></div>
-<div class="card"><b>Défi du jour</b><br>${d.les?'✅':'⬜'} Terminer une leçon<br>${d.good>=10?'✅':'⬜'} 10 bonnes réponses (${Math.min(d.good,10)}/10)<br>${d.play?'✅':'⬜'} Une révision ou une partie classée</div>${saveOk?'':'<p class="ko">Sauvegarde impossible.</p>'}<h1>Parcours</h1>`);const up=(el)=>app.insertBefore(el,app.querySelectorAll('h1')[1]);if(dv()<17)up(btn(`🏆 Test de montée${S.elo>=cap()?' disponible !':''}`,exam,S.elo>=cap()?'main':''));if(S.bossReady)up(btn('👾 Un boss t’attend',boss,'main'))
-app.querySelector('h1').insertAdjacentHTML('afterend',(titleName()?`<p><i>${titleName()}</i></p>`:'')+buddy('nova',hello()));
-if(!d.chest)up(btn('🎁 Ouvrir le coffre du jour',chest,'main'));
-up(btn(`⏱ Séance express (${S.dur||10} min)`,express,'main'));app.querySelectorAll('h1')[1].insertAdjacentHTML('beforebegin',weekly());
-L.forEach((l,k)=>{const open=isOpen(k);if(START.includes(k))app.insertAdjacentHTML('beforeend',`<h2>Rang ${RANKS[rankOf(k)]}</h2>`);const b=btn(`${open?'':'🔒 '}${k+1}. ${l.t}${S.les[k]!=null?' · '+S.les[k]+' %':''}`,()=>lesson(k),open&&!(S.les[k]>=70)?'main':'');b.disabled=!open});
-app.insertAdjacentHTML('beforeend',`<p><small>70 % débloque la leçon suivante. Version ${VER}</small></p>`)}
+function tab(n){document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===n))}
+function menu(title,intro,items){view(`<h1>${title}</h1><p>${intro}</p>`);items.forEach(([label,desc,fn,main])=>{const b=btn(label,fn,main?'main tile':'tile');b.insertAdjacentHTML('beforeend',`<small>${desc}</small>`)})}
+function learn(){tab(1);menu('Apprendre','Découvre du nouveau.',[['🗺 Parcours','28 leçons, de Fer à Diamant',parcours,1],['💼 Métiers','Le vocabulaire de ton secteur',jobs],['💬 Conversations','Répondre dans des situations réelles',talks],['🎧 Écouter','Dialogues et histoires',audio]])}
+function play_(){tab(2);const up=S.elo>=cap()&&dv()<17;const items=[['⚔️ Partie classée','Gagne ou perds de l’ELO',ranked,!up],['🏆 Test de montée',up?'Disponible maintenant !':`Se débloque à ${cap()} ELO`,exam,up],['⏱ Séance express',`${S.dur||10} minutes d’entraînement`,express]];
+if(S.bossReady)items.unshift(['👾 Affronter le boss','Il t’attend !',boss,1]);menu('Jouer','Mets-toi à l’épreuve.',items)}
+function revise(){tab(3);const n=due().length;menu('Réviser','Retiens ce que tu as vu.',[['📚 Révision du jour',n?`${n} mot(s) à revoir`:'Rien à revoir pour l’instant',review,n>0]])}
+function me(){tab(4);menu('Moi',`${esc(S.name||'Joueur')} · ${dname(dv())}`,[['📊 Statistiques','Tes progrès et ton coach',stats],['🎖 Collection','Tes artefacts',collection],['🛒 Boutique',`${Number(wallet().coins)} Éclats à dépenser`,shop],['👤 Profil et réglages','Profils, voix, sauvegarde',profile],['🎤 Tester le micro','Vérifier que tout fonctionne',mic]])}
+function parcours(){tab(1);view('<h1>Parcours</h1><p>Réussis une leçon à 70 % pour ouvrir la suivante.</p>');const r=Math.floor(dv()/3);
+L.forEach((l,k)=>{if(START.includes(k))app.insertAdjacentHTML('beforeend',`<h2 data-r="${rankOf(k)}">Rang ${RANKS[rankOf(k)]}</h2>`);const open=isOpen(k);
+const b=btn(`${open?(S.les[k]>=70?'✅ ':''):'🔒 '}${k+1}. ${l.t}${S.les[k]!=null?' · '+S.les[k]+' %':''}`,()=>lesson(k));b.disabled=!open});
+const h=app.querySelector(`h2[data-r="${r}"]`);if(h&&r&&h.scrollIntoView)h.scrollIntoView()}
+function nextLesson(){const from=START[Math.floor(dv()/3)];for(let k=from;k<L.length;k++)if(isOpen(k)&&!(S.les[k]>=70))return k;return null}
+function home(){if(!S.placed){placement();return}reward();tab(0);const d=today(),k=nextLesson(),n=due().length;
+view(`<h1>Salut ${esc(S.name||'joueur')}</h1>${titleName()?`<p><i>${titleName()}</i></p>`:''}${buddy('nova',hello())}
+<div class="card"><b>${dname(dv())}</b> · ${S.elo} ELO<progress max="100" value="${S.elo%100}"></progress><small>⭐ ${S.xp} XP · 💠 ${Number(wallet().coins)} · 🔥 ${S.last>=plus(-1)?S.streak:0} j</small></div>
+<h2>À faire maintenant</h2>`);
+if(S.bossReady)btn('👾 Un boss t’attend',boss,'main');
+if(S.elo>=cap()&&dv()<17)btn('🏆 Test de montée disponible',exam,'main');
+if(n>=5)btn(`📚 Réviser ${n} mots`,revise,'main');
+if(k!=null)btn(`▶️ Leçon ${k+1} : ${L[k].t}`,()=>lesson(k),n>=5?'':'main');else btn('🗺 Voir le parcours',parcours,'main');
+if(!d.chest)btn('🎁 Ouvrir le coffre du jour',chest);
+app.insertAdjacentHTML('beforeend',`<div class="card"><b>Défi du jour · +30 💠</b><br>${d.les?'✅':'⬜'} Terminer une leçon<br>${d.good>=10?'✅':'⬜'} 10 bonnes réponses (${Math.min(d.good,10)}/10)<br>${d.play?'✅':'⬜'} Une révision ou une partie</div>${weekly()}<p><small>Version ${VER}${saveOk?'':' · Sauvegarde impossible'}</small></p>`)}
+
 const expand=x=>x.toLowerCase().replace(/[’‘]/g,"'").replace(/o'clock/g,'oclock').replace(/\bcan't\b|\bcannot\b/g,'can not').replace(/\bwon't\b/g,'will not').replace(/n't\b/g,' not').replace(/\blet's\b/g,'let us').replace(/\b(it|he|she|that|what|there|where|who)'s\b/g,'$1 is').replace(/'m\b/g,' am').replace(/'re\b/g,' are').replace(/'ve\b/g,' have').replace(/'ll\b/g,' will').replace(/'d\b/g,' would').replace(/\bgray\b/g,'grey');
 function run(steps,pool,ranked,end){let i=0,pts=0,max=0,combo=0;const miss=[];
 const pts_=s=>s.t==='qcm'?1:s.t==='ear'?2:3;
