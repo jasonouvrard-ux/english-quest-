@@ -167,7 +167,7 @@ Les idiomes|Leur sens ne se traduit pas mot à mot ; on les apprend en bloc.|It�
 L’inversion|Après not only ou hardly en tête, on inverse auxiliaire et sujet.|Not only ___ cheap, it is fast.|is it|it is|it does|Hardly ___ sat down when he called.|had I|I had|I have`.split('\n').map(x=>x.split('|'));
 const gapSteps=k=>{const g=G[k];return [2,6].map(i=>({t:'gap',w:[g[i].replace('___',g[i+1]),g[0]],q:g[i],o:g.slice(i+1,i+4)}))};
 
-const START=[0,8,16,19,22,25,28],VER=21;
+const START=[0,8,16,19,22,25,28],VER=22;
 const rankOf=k=>START.findIndex(x=>k<x)-1;
 const isOpen=k=>{const r=Math.floor(dv()/3);return k===0||rankOf(k)<r||(rankOf(k)===r&&k===START[r])||S.les[k-1]>=70||S.les[k]!=null};
 const TESTS={write:['✍️ Test écrit','Traduire vers l’anglais'],ear:['👂 Test oral','Comprendre ce que tu entends'],say:['🎤 Test vocal','Dire en anglais à voix haute']};
@@ -238,10 +238,10 @@ r.onresult=e=>{if(me!==r||done)return;got=true;s.tried=true;clearTimeout(timer);
 const near=a=>{const got=n(a).split(' '),exp=n(w[0]).split(' ');return exp.filter(x=>got.includes(x)).length/exp.length>=.7};
 if(alts.some(a=>n(a)===n(w[0])||(T&&near(a)))){done=true;s.ok=true;mb.disabled=true;S.xp+=10;active();record('say',true);pop('🎤 +10 XP');out.className='ok';out.textContent='Compris ! +10 XP';skip.textContent='Continuer'}
 else{out.className='ko';out.textContent=`Compris : « ${alts[0]} ». ${++tries<3?'Réécoute et réessaie.':'Tu peux passer.'}`;if(tries>=3)mb.disabled=true}};
-r.onerror=e=>fail('Micro : '+e.error+'. Réessaie ou passe.');
+r.onerror=e=>fail('Reconnaissance indisponible ('+e.error+'). Touche « M’enregistrer ».');
 try{r.start()}catch(e){fail('Micro occupé, réessaie.')}},'main');
 app.appendChild(out);
-const skip=btn('Passer (sans micro)',()=>{if(!done&&s.tried)record('say',false);done=true;if(r)r.abort();next()})}
+const skip=btn('Passer (sans micro)',()=>{if(!done&&s.tried&&!s.ok)record('say',false);done=true;if(r)r.abort();next()});selfCheck(s,skip)}
 if(t==='rule'){card(`<b>📘 ${G[s.k][0]}</b><br>${G[s.k][1]}`);btn('J’ai compris',next,'main')}
 if(t==='gap'){card(`Complète :<br><b>${s.q}</b>`);shuffle(s.o).forEach(o=>btn(o,()=>answer(o===s.o[0],s)))}
 if(!ranked)setTimeout(()=>{if(steps[i]===s&&!s.shown){s.shown=1;aids(s)}},0);
@@ -450,6 +450,18 @@ if(t==='write'&&S.inv.hint>0){const b=btn(`💡 Indice (${S.inv.hint})`,()=>{b.t
 function reward(){wallet();const d=today();
 if(d.les&&d.good>=10&&d.play&&!d.paid){d.paid=1;S.coins+=30;save();pop('+30 💠')}}
 function chest(){const d=today();if(d.chest)return;d.chest=1;const g=Math.min(30,10+2*(S.streak||0));wallet().coins+=g;save();home();pop(`+${g} 💠`);party()}
+
+function selfCheck(s,skip){const w=s.w;let rec;
+const b=btn('🎙 Le micro ne comprend pas ? M’enregistrer',async()=>{if(rec&&rec.state==='recording'){rec.stop();return}
+try{window.speechSynthesis&&speechSynthesis.cancel();const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];rec=new MediaRecorder(stream);
+const limit=setTimeout(()=>{if(rec.state==='recording')rec.stop()},10000);
+rec.ondataavailable=e=>parts.push(e.data);
+rec.onstop=()=>{clearTimeout(limit);stream.getTracks().forEach(t=>t.stop());if(!b.isConnected)return;b.remove();
+const a=document.createElement('audio');a.controls=true;a.src=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));app.appendChild(a);
+app.insertAdjacentHTML('beforeend',`<div class="card">Réponse attendue : <b>${w[0]}</b><br>Écoute-toi, compare, puis juge honnêtement.</div>`);btn('🔊 Écouter le modèle',()=>say(w[0]));
+const judge=ok=>{s.tried=true;s.ok=ok;if(ok){S.xp+=5;active();pop('+5 XP')}save();skip.textContent='Continuer';skip.click()};
+btn('✅ Je l’ai bien dit',()=>judge(true),'main');btn('❌ À retravailler',()=>judge(false))};
+rec.start();b.textContent='⏹ J’ai fini de parler'}catch(e){pop('Micro refusé')}})}
 
 function mic(){view(`<h1>Test du micro</h1><button onclick="home()">Retour</button><div class="card">Dis : <b>Hello, nice to meet you</b></div>`);
 btn('Écouter le modèle',()=>say('Hello, nice to meet you'));
